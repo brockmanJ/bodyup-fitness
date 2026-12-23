@@ -88,15 +88,36 @@ function getSuggestedWeight(exerciseName){
 }
 function exerciseArt(name){
  const lower=name.toLowerCase();
- let symbol="DUMBBELL", movement="СИЛОВОЕ УПРАЖНЕНИЕ";
- if(/жим/.test(lower)){symbol="PRESS";movement="ЖИМ ГАНТЕЛЕЙ"}
- else if(/тяга/.test(lower)){symbol="ROW";movement="ТЯГА ГАНТЕЛИ"}
- else if(/присед|выпад/.test(lower)){symbol="SQUAT";movement="РАБОТА НОГ"}
- else if(/румынская|мост/.test(lower)){symbol="HINGE";movement="РАБОТА ЗАДНЕЙ ЦЕПИ"}
- else if(/планка|dead bug/.test(lower)){symbol="CORE";movement="КОНТРОЛЬ КОРПУСА"}
- else if(/развед/.test(lower)){symbol="FLY";movement="ИЗОЛИРУЮЩЕЕ ДВИЖЕНИЕ"}
- else if(/сгибан|разгибан/.test(lower)){symbol="ARMS";movement="РАБОТА РУК"}
- return `<div class="exercise-art" aria-label="Иллюстрация силового упражнения"><div class="art-glow"></div><svg viewBox="0 0 320 190" role="img" aria-hidden="true"><defs><linearGradient id="artLine" x1="0" x2="1"><stop stop-color="#b9ec61"/><stop offset="1" stop-color="#e4ffad"/></linearGradient></defs><path class="art-floor" d="M26 160H294"/><circle class="art-head" cx="158" cy="42" r="13"/><path class="art-body" d="M158 58L151 105L128 139M151 105L179 139M153 73L111 91L91 75M153 73L197 91L218 74"/><path class="art-limb" d="M128 139L115 158M179 139L192 158"/><path class="art-weight" d="M78 63V87M70 67V83M86 67V83M210 62V86M202 66V82M218 66V82"/><path class="art-bench" d="M105 124H211M119 124L111 151M197 124L205 151"/><circle class="art-joint" cx="151" cy="105" r="4"/><circle class="art-joint" cx="153" cy="73" r="4"/></svg><div class="art-caption"><span>${symbol}</span><b>${movement}</b></div></div>`;
+ let motion="curl", symbol="ARMS", movement="КОНТРОЛИРУЕМОЕ ДВИЖЕНИЕ", tip="Двигайся плавно, без рывков.";
+ if(/жим гантелей лёжа|жим гантелей лежа/.test(lower)){motion="bench";symbol="CHEST";movement="ЖИМ ЛЁЖА";tip="Опускай гантели к груди и выжимай вверх."}
+ else if(/жим.*наклон/.test(lower)){motion="incline";symbol="CHEST";movement="ЖИМ НА НАКЛОННОЙ";tip="Сохраняй опору спиной на наклонной лавке."}
+ else if(/тяга/.test(lower)){motion="row";symbol="BACK";movement="ТЯГА ГАНТЕЛЕЙ";tip="Веди локти назад, своди лопатки."}
+ else if(/болгарские|присед|выпад/.test(lower)){motion="squat";symbol="LEGS";movement="РАБОТА НОГ";tip="Колено следует направлению носка, корпус стабилен."}
+ else if(/румынская/.test(lower)){motion="hinge";symbol="POSTERIOR";movement="РУМЫНСКАЯ ТЯГА";tip="Отводи таз назад, спину держи нейтрально."}
+ else if(/мост/.test(lower)){motion="bridge";symbol="GLUTES";movement="ЯГОДИЧНЫЙ МОСТ";tip="Поднимай таз за счёт ягодиц, не прогибай поясницу."}
+ else if(/жим гантелей сидя/.test(lower)){motion="overhead";symbol="SHOULDERS";movement="ЖИМ НАД ГОЛОВОЙ";tip="Выжимай гантели вверх, не прогибаясь в пояснице."}
+ else if(/развед.*сторон/.test(lower)){motion="raise";symbol="DELTS";movement="РАЗВЕДЕНИЕ В СТОРОНЫ";tip="Поднимай локти до уровня плеч, без раскачки."}
+ else if(/развед.*наклон/.test(lower)){motion="rear";symbol="REAR DELTS";movement="РАЗВЕДЕНИЕ В НАКЛОНЕ";tip="Разводи руки в стороны, сводя лопатки."}
+ else if(/планка/.test(lower)){motion="plank";symbol="CORE";movement="ПЛАНКА";tip="Удерживай прямую линию тела и напряги корпус."}
+ else if(/dead bug/.test(lower)){motion="deadbug";symbol="CORE";movement="DEAD BUG";tip="Опускай противоположные руку и ногу, поясницу прижимай к полу."}
+ else if(/сгибан/.test(lower)){motion="curl";symbol="BICEPS";movement="СГИБАНИЕ РУК";tip="Держи локти у корпуса, не раскачивайся."}
+ else if(/разгибан/.test(lower)){motion="triceps";symbol="TRICEPS";movement="РАЗГИБАНИЕ НА ТРИЦЕПС";tip="Держи локти направленными вверх и разгибай предплечья."}
+ return `<div class="exercise-art motion-${motion}" role="img" aria-label="Анимация: ${name}">
+ <div class="art-scene-glow"></div><div class="art-stage"><div class="art-floor"></div>
+ <svg class="athlete-svg" viewBox="0 0 360 220" aria-hidden="true">
+ <defs><linearGradient id="athleteSuit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4f2d5"/><stop offset="1" stop-color="#8da77a"/></linearGradient><linearGradient id="athleteSkin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4b98e"/><stop offset="1" stop-color="#a97853"/></linearGradient><linearGradient id="athleteWeight" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3f6ed"/><stop offset="1" stop-color="#aeb9a7"/></linearGradient></defs>
+ <ellipse cx="180" cy="196" rx="88" ry="9" fill="#000" opacity=".24"/>
+ <g class="bench-shape"><path d="M87 153H274M108 153L96 190M251 153L263 190" fill="none" stroke="#66765e" stroke-width="9" stroke-linecap="round"/><path d="M91 145H269" stroke="#a0ae94" stroke-width="13" stroke-linecap="round"/></g>
+ <g class="athlete-body">
+ <circle class="athlete-head" cx="180" cy="36" r="17" fill="url(#athleteSkin)"/><path d="M166 29Q178 11 194 29" fill="none" stroke="#394238" stroke-width="8" stroke-linecap="round"/>
+ <path class="athlete-torso" d="M157 57Q180 48 203 57L213 111Q198 128 180 128Q162 128 147 111Z" fill="url(#athleteSuit)" stroke="#71866a" stroke-width="2"/>
+ <path d="M161 67Q180 78 199 67" fill="none" stroke="#657a5d" stroke-width="3" opacity=".65"/>
+ <g class="athlete-arm arm-left"><path d="M158 66Q144 73 135 91L119 111" fill="none" stroke="url(#athleteSkin)" stroke-width="13" stroke-linecap="round"/><path d="M119 111L108 133" fill="none" stroke="url(#athleteSkin)" stroke-width="11" stroke-linecap="round"/><g class="dumbbell" transform="translate(103 139)"><path d="M-13 0H13M-12 -8V8M12 -8V8" stroke="url(#athleteWeight)" stroke-width="5" stroke-linecap="round"/></g></g>
+ <g class="athlete-arm arm-right"><path d="M202 66Q216 73 225 91L241 111" fill="none" stroke="url(#athleteSkin)" stroke-width="13" stroke-linecap="round"/><path d="M241 111L252 133" fill="none" stroke="url(#athleteSkin)" stroke-width="11" stroke-linecap="round"/><g class="dumbbell" transform="translate(257 139)"><path d="M-13 0H13M-12 -8V8M12 -8V8" stroke="url(#athleteWeight)" stroke-width="5" stroke-linecap="round"/></g></g>
+ <g class="athlete-legs"><path d="M158 119Q151 143 147 164L143 185" fill="none" stroke="#65765b" stroke-width="17" stroke-linecap="round"/><path d="M202 119Q209 143 213 164L217 185" fill="none" stroke="#65765b" stroke-width="17" stroke-linecap="round"/><path d="M143 185L126 189M217 185L234 189" stroke="#d5dfcc" stroke-width="10" stroke-linecap="round"/></g>
+ </g>
+ <path class="motion-arrow" d="M287 78Q310 102 287 126" fill="none" stroke="#c3f36b" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6" opacity=".8"/>
+ </svg></div><div class="art-footer"><div><span>${symbol}</span><b>${movement}</b><small>${tip}</small></div><span class="motion-live"><i></i> ДВИЖЕНИЕ</span></div></div>`;
 }
 function updateActiveWorkout(){
  const box=document.getElementById("active-workout"); if(!box)return;

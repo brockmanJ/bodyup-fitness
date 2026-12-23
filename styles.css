@@ -61,3 +61,50 @@ button,input,select{font-family:inherit}button{touch-action:manipulation}input,s
 .target-line{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:#111812;border:1px solid #2e3b2e;border-radius:10px;margin-bottom:13px}.target-line span{font-size:9px;letter-spacing:1.3px;color:var(--muted)}.target-line b{font-size:12px;color:var(--lime)}.guided-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.guided-inputs label{display:grid;gap:8px}.guided-inputs label>span{font-size:10px;letter-spacing:1.2px;color:var(--muted);font-weight:700}.guided-inputs label>span small{color:var(--lime)}.number-control{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;background:#101610;border:1px solid #3a4938;border-radius:12px;overflow:hidden}.number-control input{width:100%;border:0;border-radius:0;background:transparent;text-align:center;font-size:24px;font-weight:800;padding:12px 0;min-height:54px;font-variant-numeric:tabular-nums}.number-control input::-webkit-inner-spin-button{-webkit-appearance:none}.stepper{height:100%;border:0;background:#202b20;color:var(--lime);font-size:21px;font-weight:500;cursor:pointer}.stepper:active{background:#35462e}.guided-actions{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:14px}.complete-button{font-size:14px;min-height:52px}.complete-button span{margin-left:7px}.skip-button{font-size:11px;padding:10px 12px}
 .rest-panel{margin:0 20px 19px;padding:14px 0 0;border-top:1px solid #354134}.rest-clock strong{font-size:26px}.rest-panel .timer-actions button{min-height:39px}.active-done{padding:32px 20px}.done-mark{width:54px;height:54px;margin:0 auto 13px;border-radius:50%;display:grid;place-items:center;background:#344a2a;color:var(--lime);font-size:28px}.active-done h3{font-size:24px}.active-done .completion-track{margin:18px auto 0;max-width:320px}
 @media(max-width:800px){.guided-exercise{padding:16px}.guided-heading h3{font-size:21px}.exercise-art{height:174px;margin:14px 0}.exercise-art svg{height:158px}.set-selector{align-items:flex-end}.set-dots{gap:4px}.set-dot{width:25px;height:25px}.guided-actions{grid-template-columns:1fr}.complete-button{order:0}.skip-button{order:1}.rest-panel{margin:0 16px 16px;align-items:flex-start;flex-direction:column;gap:10px}.rest-panel .timer-actions{width:100%}.rest-panel .timer-actions button{flex:1}.session-progress{padding:14px 16px}}
+
+/* BODYUP 0.8 — animated exercise demonstration */
+.exercise-art{height:252px;margin:17px 0 15px;display:flex;flex-direction:column;justify-content:space-between;padding:0;background:radial-gradient(ellipse at 50% 55%,#35482f 0%,#202c20 42%,#141b15 100%);border:1px solid #40513a;}
+.art-scene-glow{position:absolute;width:230px;height:150px;left:50%;top:25px;transform:translateX(-50%);border-radius:50%;background:#c3f36b17;filter:blur(30px);pointer-events:none}
+.art-stage{position:relative;z-index:1;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.art-floor{position:absolute;bottom:15px;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,#83927a88,transparent)}
+.athlete-svg{height:100%;width:min(100%,360px);max-height:210px;overflow:visible;position:relative;z-index:1}
+.athlete-head,.athlete-torso,.athlete-arm,.athlete-legs{transform-box:view-box}
+.athlete-arm{animation:armIdle 2.4s ease-in-out infinite}.athlete-arm.arm-left{transform-origin:158px 67px}.athlete-arm.arm-right{transform-origin:202px 67px}
+.athlete-arm.arm-right{animation-delay:-1.2s}
+.motion-bench .athlete-arm{animation:benchPress 2.2s ease-in-out infinite}
+.motion-incline .athlete-arm{animation:inclinePress 2.2s ease-in-out infinite}
+.motion-overhead .athlete-arm{animation:overheadPress 2.4s ease-in-out infinite}
+.motion-raise .athlete-arm{animation:lateralRaise 2.6s ease-in-out infinite}
+.motion-row .athlete-arm,.motion-rear .athlete-arm{animation:rowPull 2.2s ease-in-out infinite}
+.motion-curl .athlete-arm{animation:bicepCurl 2s ease-in-out infinite}
+.motion-triceps .athlete-arm{animation:tricepsMove 2.3s ease-in-out infinite}
+.athlete-legs{transform-origin:180px 120px;animation:legIdle 2.6s ease-in-out infinite}
+.motion-squat .athlete-legs{animation:squatMove 2.4s ease-in-out infinite}
+.motion-squat .athlete-torso{transform-origin:180px 115px;animation:squatTorso 2.4s ease-in-out infinite}
+.motion-hinge .athlete-torso{transform-origin:180px 110px;animation:hipHinge 2.5s ease-in-out infinite}
+.motion-bridge .athlete-torso{transform-origin:180px 120px;animation:bridgeMove 2.4s ease-in-out infinite}
+.motion-plank .athlete-body{animation:coreHold 2.8s ease-in-out infinite}
+.motion-deadbug .athlete-legs{animation:deadBugMove 2.4s ease-in-out infinite}
+.motion-arrow{animation:arrowPulse 1.8s ease-in-out infinite}
+.art-footer{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#101710a8;border-top:1px solid #ffffff12;backdrop-filter:blur(8px)}
+.art-footer>div{display:grid;gap:3px}.art-footer b{font-size:10px;letter-spacing:1px;color:#e3ecd9}.art-footer small{font-size:9px;color:#aab7a5;line-height:1.35}.art-footer>div>span{font-size:8px;letter-spacing:1.5px;font-weight:800;color:var(--lime)}
+.motion-live{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#c3f36b;font-size:8px;letter-spacing:1px;font-weight:800}.motion-live i{width:6px;height:6px;border-radius:50%;background:#c3f36b;box-shadow:0 0 10px #c3f36b;animation:livePulse 1.4s infinite}
+@keyframes benchPress{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-25deg)}}
+@keyframes inclinePress{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-35deg)}}
+@keyframes overheadPress{0%,100%{transform:rotate(28deg)}50%{transform:rotate(-82deg)}}
+@keyframes lateralRaise{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-42deg)}}
+@keyframes rowPull{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(34deg)}}
+@keyframes bicepCurl{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-42deg)}}
+@keyframes tricepsMove{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-92deg)}}
+@keyframes squatMove{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.78) translateY(19px)}}
+@keyframes squatTorso{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg) translateY(5px)}}
+@keyframes hipHinge{0%,100%{transform:rotate(0)}50%{transform:rotate(24deg) translateY(7px)}}
+@keyframes bridgeMove{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-13px) rotate(-5deg)}}
+@keyframes coreHold{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes deadBugMove{0%,100%{transform:rotate(0)}50%{transform:rotate(10deg)}}
+@keyframes legIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@keyframes armIdle{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
+@keyframes arrowPulse{0%,100%{opacity:.25;transform:translateX(0)}50%{opacity:1;transform:translateX(5px)}}
+@keyframes livePulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media(max-width:800px){.exercise-art{height:238px}.athlete-svg{max-height:192px}.art-footer{padding:10px 12px}.art-footer small{max-width:245px}}
+@media(prefers-reduced-motion:reduce){.exercise-art *{animation:none!important}}
