@@ -88,36 +88,40 @@ function getSuggestedWeight(exerciseName){
 }
 function exerciseArt(name){
  const lower=name.toLowerCase();
- let motion="curl", symbol="ARMS", movement="КОНТРОЛИРУЕМОЕ ДВИЖЕНИЕ", tip="Двигайся плавно, без рывков.";
- if(/жим гантелей лёжа|жим гантелей лежа/.test(lower)){motion="bench";symbol="CHEST";movement="ЖИМ ЛЁЖА";tip="Опускай гантели к груди и выжимай вверх."}
- else if(/жим.*наклон/.test(lower)){motion="incline";symbol="CHEST";movement="ЖИМ НА НАКЛОННОЙ";tip="Сохраняй опору спиной на наклонной лавке."}
- else if(/тяга/.test(lower)){motion="row";symbol="BACK";movement="ТЯГА ГАНТЕЛЕЙ";tip="Веди локти назад, своди лопатки."}
- else if(/болгарские|присед|выпад/.test(lower)){motion="squat";symbol="LEGS";movement="РАБОТА НОГ";tip="Колено следует направлению носка, корпус стабилен."}
- else if(/румынская/.test(lower)){motion="hinge";symbol="POSTERIOR";movement="РУМЫНСКАЯ ТЯГА";tip="Отводи таз назад, спину держи нейтрально."}
- else if(/мост/.test(lower)){motion="bridge";symbol="GLUTES";movement="ЯГОДИЧНЫЙ МОСТ";tip="Поднимай таз за счёт ягодиц, не прогибай поясницу."}
- else if(/жим гантелей сидя/.test(lower)){motion="overhead";symbol="SHOULDERS";movement="ЖИМ НАД ГОЛОВОЙ";tip="Выжимай гантели вверх, не прогибаясь в пояснице."}
- else if(/развед.*сторон/.test(lower)){motion="raise";symbol="DELTS";movement="РАЗВЕДЕНИЕ В СТОРОНЫ";tip="Поднимай локти до уровня плеч, без раскачки."}
- else if(/развед.*наклон/.test(lower)){motion="rear";symbol="REAR DELTS";movement="РАЗВЕДЕНИЕ В НАКЛОНЕ";tip="Разводи руки в стороны, сводя лопатки."}
- else if(/планка/.test(lower)){motion="plank";symbol="CORE";movement="ПЛАНКА";tip="Удерживай прямую линию тела и напряги корпус."}
- else if(/dead bug/.test(lower)){motion="deadbug";symbol="CORE";movement="DEAD BUG";tip="Опускай противоположные руку и ногу, поясницу прижимай к полу."}
- else if(/сгибан/.test(lower)){motion="curl";symbol="BICEPS";movement="СГИБАНИЕ РУК";tip="Держи локти у корпуса, не раскачивайся."}
- else if(/разгибан/.test(lower)){motion="triceps";symbol="TRICEPS";movement="РАЗГИБАНИЕ НА ТРИЦЕПС";tip="Держи локти направленными вверх и разгибай предплечья."}
- return `<div class="exercise-art motion-${motion}" role="img" aria-label="Анимация: ${name}">
- <div class="art-scene-glow"></div><div class="art-stage"><div class="art-floor"></div>
- <svg class="athlete-svg" viewBox="0 0 360 220" aria-hidden="true">
- <defs><linearGradient id="athleteSuit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4f2d5"/><stop offset="1" stop-color="#8da77a"/></linearGradient><linearGradient id="athleteSkin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4b98e"/><stop offset="1" stop-color="#a97853"/></linearGradient><linearGradient id="athleteWeight" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3f6ed"/><stop offset="1" stop-color="#aeb9a7"/></linearGradient></defs>
- <ellipse cx="180" cy="196" rx="88" ry="9" fill="#000" opacity=".24"/>
- <g class="bench-shape"><path d="M87 153H274M108 153L96 190M251 153L263 190" fill="none" stroke="#66765e" stroke-width="9" stroke-linecap="round"/><path d="M91 145H269" stroke="#a0ae94" stroke-width="13" stroke-linecap="round"/></g>
- <g class="athlete-body">
- <circle class="athlete-head" cx="180" cy="36" r="17" fill="url(#athleteSkin)"/><path d="M166 29Q178 11 194 29" fill="none" stroke="#394238" stroke-width="8" stroke-linecap="round"/>
- <path class="athlete-torso" d="M157 57Q180 48 203 57L213 111Q198 128 180 128Q162 128 147 111Z" fill="url(#athleteSuit)" stroke="#71866a" stroke-width="2"/>
- <path d="M161 67Q180 78 199 67" fill="none" stroke="#657a5d" stroke-width="3" opacity=".65"/>
- <g class="athlete-arm arm-left"><path d="M158 66Q144 73 135 91L119 111" fill="none" stroke="url(#athleteSkin)" stroke-width="13" stroke-linecap="round"/><path d="M119 111L108 133" fill="none" stroke="url(#athleteSkin)" stroke-width="11" stroke-linecap="round"/><g class="dumbbell" transform="translate(103 139)"><path d="M-13 0H13M-12 -8V8M12 -8V8" stroke="url(#athleteWeight)" stroke-width="5" stroke-linecap="round"/></g></g>
- <g class="athlete-arm arm-right"><path d="M202 66Q216 73 225 91L241 111" fill="none" stroke="url(#athleteSkin)" stroke-width="13" stroke-linecap="round"/><path d="M241 111L252 133" fill="none" stroke="url(#athleteSkin)" stroke-width="11" stroke-linecap="round"/><g class="dumbbell" transform="translate(257 139)"><path d="M-13 0H13M-12 -8V8M12 -8V8" stroke="url(#athleteWeight)" stroke-width="5" stroke-linecap="round"/></g></g>
- <g class="athlete-legs"><path d="M158 119Q151 143 147 164L143 185" fill="none" stroke="#65765b" stroke-width="17" stroke-linecap="round"/><path d="M202 119Q209 143 213 164L217 185" fill="none" stroke="#65765b" stroke-width="17" stroke-linecap="round"/><path d="M143 185L126 189M217 185L234 189" stroke="#d5dfcc" stroke-width="10" stroke-linecap="round"/></g>
- </g>
- <path class="motion-arrow" d="M287 78Q310 102 287 126" fill="none" stroke="#c3f36b" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6" opacity=".8"/>
- </svg></div><div class="art-footer"><div><span>${symbol}</span><b>${movement}</b><small>${tip}</small></div><span class="motion-live"><i></i> ДВИЖЕНИЕ</span></div></div>`;
+ const videos=[
+  {match:/жим гантелей лёжа|жим гантелей лежа/,id:'ZaDlbm8E8Tg',title:'Жим гантелей лёжа',source:'OPEX Fitness'},
+  {match:/жим.*наклон/,id:'IP4oeKh1Sd4',title:'Жим гантелей на наклонной лавке',source:'Max Euceda'},
+  {match:/тяга гантели одной рукой/,id:'ufhQhwyrx-4',title:'Тяга гантели одной рукой',source:'BarBend'},
+  {match:/тяга двух гантелей|тяга гантелей в наклоне/,id:'ufhQhwyrx-4',title:'Тяга гантелей в наклоне',source:'BarBend'},
+  {match:/жим гантелей сидя/,id:'MqvN10OF5fo',title:'Жим гантелей над головой',source:'CrossFit'},
+  {match:/развед.*сторон/,id:'zpUTA5i16kA',title:'Разведение гантелей в стороны',source:'Seth Feroce'},
+  {match:/dead bug/,id:'bxn9FBrt4-A',title:'Dead Bug',source:'NASM'},
+  {match:/разгибан/,id:'T1EO7u2n7WU',title:'Разгибание гантели из-за головы',source:'FITTR'},
+  {match:/румынская/,id:'aa57T45iFSE',title:'Румынская тяга с гантелями',source:'NASM'},
+  {match:/болгарские/,id:'bE1lKvBmlnQ',title:'Болгарские приседания с гантелями',source:'Torokhtiy Weightlifting'},
+  {match:/выпад/,id:'b_e7Hr8JpAU',title:'Выпады назад',source:'BarBend'},
+  {match:/планка/,id:'kSNboUqHmhU',title:'Планка',source:'UPEI Staff Get Active'},
+  {match:/приседания с гантелью/,id:'LZ04CPXKTko',title:'Приседания с гантелью',source:'Torokhtiy Weightlifting'},
+  {match:/развед.*наклон/,id:'zlfisQZSxU0',title:'Разведение гантелей в наклоне',source:'BarBend'}
+ ];
+ const item=videos.find(v=>v.match.test(lower));
+ let movement='ТЕХНИКА УПРАЖНЕНИЯ',tip='Выполняй движение плавно и контролируй возврат в исходное положение.';
+ if(/жим гантелей лёжа|жим гантелей лежа/.test(lower)){movement='ЖИМ ЛЁЖА';tip='Опускай гантели к уровню груди, локти держи под контролем.'}
+ else if(/жим.*наклон/.test(lower)){movement='ЖИМ НА НАКЛОННОЙ';tip='Сохраняй контакт спины с лавкой, не своди гантели ударом.'}
+ else if(/тяга/.test(lower)){movement='ТЯГА ГАНТЕЛЕЙ';tip='Веди локти назад, не округляй спину и не разворачивай корпус.'}
+ else if(/болгарские|присед|выпад/.test(lower)){movement='РАБОТА НОГ';tip='Держи стопу устойчиво, колено направляй по линии носка.'}
+ else if(/румынская/.test(lower)){movement='РУМЫНСКАЯ ТЯГА';tip='Отводи таз назад, сохраняя нейтральное положение спины.'}
+ else if(/мост/.test(lower)){movement='ЯГОДИЧНЫЙ МОСТ';tip='Поднимай таз за счёт ягодиц, не переразгибай поясницу.'}
+ else if(/жим гантелей сидя/.test(lower)){movement='ЖИМ НАД ГОЛОВОЙ';tip='Не прогибай поясницу, выжимай гантели по контролируемой траектории.'}
+ else if(/развед.*сторон/.test(lower)){movement='РАЗВЕДЕНИЕ В СТОРОНЫ';tip='Поднимай локти примерно до уровня плеч, не раскачивай корпус.'}
+ else if(/развед.*наклон/.test(lower)){movement='ЗАДНЯЯ ДЕЛЬТА';tip='Наклони корпус и разводи руки в стороны без рывков.'}
+ else if(/планка/.test(lower)){movement='ПЛАНКА';tip='Удерживай прямую линию тела и не провисай в пояснице.'}
+ else if(/dead bug/.test(lower)){movement='DEAD BUG';tip='Опускай противоположные руку и ногу, удерживая поясницу прижатой.'}
+ else if(/сгибан/.test(lower)){movement='СГИБАНИЕ РУК';tip='Держи локти у корпуса и не помогай себе раскачиванием.'}
+ else if(/разгибан/.test(lower)){movement='РАЗГИБАНИЕ НА ТРИЦЕПС';tip='Сохраняй локти стабильными, двигай предплечьями.'}
+ const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' dumbbell exercise proper form demonstration');
+ const media=item?`<iframe class="demo-video-frame" src="https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&mute=1&loop=1&playlist=${item.id}&controls=1&playsinline=1&rel=0" title="${item.title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`:`<div class="demo-video-missing"><div class="demo-play">▶</div><b>Видеодемонстрация</b><span>Открой подборку роликов для этого упражнения</span><a href="${searchUrl}" target="_blank" rel="noopener">Смотреть видео <span>↗</span></a></div>`;
+ return `<section class="exercise-demo" aria-label="Демонстрация: ${name}"><div class="demo-video">${media}<div class="demo-corner"><span class="demo-live-dot"></span> ${item?'ВИДЕОУРОК':'БИБЛИОТЕКА УПРАЖНЕНИЙ'}</div></div><div class="demo-caption"><div><span class="demo-kicker">${item?`ИСТОЧНИК · ${item.source.toUpperCase()}`:'ТЕХНИКА ВЫПОЛНЕНИЯ'}</span><b>${movement}</b><small>${tip}</small></div><a href="${searchUrl}" target="_blank" rel="noopener" aria-label="Найти видео упражнения">↗</a></div><p class="demo-note">Видео загружается из интернета. Остальные функции BODYUP продолжают работать офлайн.</p></section>`;
 }
 function updateActiveWorkout(){
  const box=document.getElementById("active-workout"); if(!box)return;
