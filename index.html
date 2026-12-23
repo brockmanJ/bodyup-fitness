@@ -52,7 +52,7 @@
         <div class="save-row"><span id="save-status">Данные сохраняются на этом устройстве.</span><button class="primary" id="save-session">Сохранить тренировку</button></div>
       </section>
       <section id="history" class="page">
-        <div class="section-head"><div><span class="eyebrow">ЖУРНАЛ</span><h2>История тренировок</h2></div></div>
+        <div class="section-head history-heading"><div><span class="eyebrow">ЖУРНАЛ</span><h2>История тренировок</h2></div><button class="danger" id="clear-history" type="button">Очистить историю</button></div>
         <div id="history-list" class="history-list"></div>
       </section>
       <section id="progress" class="page">
@@ -62,6 +62,22 @@
           <div class="panel analytics-card"><div class="analytics-head"><div><h3>Тренировочный объём</h3><p class="muted">Сумма вес × повторения за тренировку</p></div><span class="metric" id="volume-total">0 кг</span></div><div id="volume-chart" class="chart-wrap"></div><p class="chart-footnote">Учитываются только подходы с заполненными весом и повторениями.</p></div>
         </div>
         <div class="panel analytics-card strength-card"><div class="analytics-head"><div><h3>Силовые показатели</h3><p class="muted">Максимальный записанный рабочий вес по упражнению</p></div><select id="strength-exercise" aria-label="Выбрать упражнение"></select></div><div id="strength-chart" class="chart-wrap"></div><div id="strength-summary" class="strength-summary">Пока недостаточно данных.</div></div>
+        <div class="section-head measurements-title"><div><span class="eyebrow">ФОРМА И СОСТАВ ТЕЛА</span><h2>Замеры тела</h2></div><span class="tag">Сантиметры</span></div>
+        <div class="panel measurements-panel">
+          <div class="measurements-intro"><b>Фиксируй изменения, а не только цифру на весах</b><p class="muted">Вводи только те показатели, которые измерил. Остальные поля можно оставить пустыми.</p></div>
+          <div class="measurement-date"><label for="measurement-date">Дата замера</label><input id="measurement-date" type="date"></div>
+          <div class="measurement-form">
+            <label>Грудь, см<input id="measure-chest" type="number" min="1" max="250" step="0.1" placeholder="Например, 98"></label>
+            <label>Талия, см<input id="measure-waist" type="number" min="1" max="250" step="0.1" placeholder="Например, 82"></label>
+            <label>Плечи, см<input id="measure-shoulders" type="number" min="1" max="250" step="0.1" placeholder="Например, 116"></label>
+            <label>Рука, см<input id="measure-arm" type="number" min="1" max="100" step="0.1" placeholder="Например, 35"></label>
+            <label>Бедро, см<input id="measure-thigh" type="number" min="1" max="150" step="0.1" placeholder="Например, 56"></label>
+            <label>Голень, см<input id="measure-calf" type="number" min="1" max="100" step="0.1" placeholder="Например, 37"></label>
+          </div>
+          <div class="measurement-actions"><button class="primary" id="save-measurements">Сохранить замеры</button><span id="measurement-status" class="muted" aria-live="polite">Записи хранятся на этом устройстве.</span></div>
+        </div>
+        <div id="measurement-cards" class="measurement-cards"></div>
+        <div class="panel measurement-log"><div class="analytics-head"><div><h3>История замеров</h3><p class="muted">Можно удалить отдельную запись</p></div></div><div id="measurement-history" class="measurement-history"></div></div>
       </section>
       <section id="coach" class="page">
         <div class="section-head"><div><span class="eyebrow">АДАПТИВНЫЕ РЕКОМЕНДАЦИИ</span><h2>Твой умный тренер</h2></div><span class="tag">Правила прогрессии</span></div>
@@ -69,6 +85,7 @@
           <article class="coach-stat"><span>ТРЕНИРОВОК ЗА 7 ДНЕЙ</span><strong id="week-count">0 / 3</strong><small id="week-message">Начни с первой тренировки недели.</small></article>
           <article class="coach-stat"><span>СЛЕДУЮЩАЯ ТРЕНИРОВКА</span><strong id="next-plan">A · База</strong><small id="next-plan-note">Чередуй A → B → C.</small></article>
         </div>
+        <div id="coach-body-trend" class="panel coach-body-trend"></div>
         <div class="panel coach-panel"><div class="coach-panel-head"><div><span class="eyebrow">ПЛАН ДЕЙСТВИЙ</span><h3>Рекомендации по упражнениям</h3></div><span class="coach-pill">1–3 повтора в запасе</span></div><div id="coach-recommendations" class="coach-recommendations"></div></div>
         <div class="note"><b>Как BODYUP принимает решения</b><p>Рекомендации основаны на сохранённых весах и повторах. Если все рабочие подходы достигли верхней границы диапазона при чистой технике, предлагается небольшой шаг нагрузки. При достижении 16 кг на гантель приложение предлагает усложнить выполнение, а не превышать доступный вес. Самочувствие и техника всегда важнее подсказки.</p></div>
       </section>

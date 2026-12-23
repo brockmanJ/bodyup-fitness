@@ -29,8 +29,9 @@ const plans = {
 const titles={home:"Твой обзор",workout:"Тренировка",history:"История",progress:"Прогресс",coach:"Умный тренер",profile:"Профиль"};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let sessions=get("bodyup_sessions",get("iron_sessions",[])), weights=get("bodyup_weights",get("iron_weights",[{date:new Date().toISOString().slice(0,10),weight:75}]));
+let sessions=get("bodyup_sessions",get("iron_sessions",[])), weights=get("bodyup_weights",get("iron_weights",[{date:new Date().toISOString().slice(0,10),weight:75}])), measurements=get("bodyup_measurements",[]);
 let currentPlan="A", timerInterval=null, timerRemaining=0, timerRunning=false;
+let timerSoundEnabled=get("bodyup_timer_sound",true), audioContext=null;
 const today=new Date().toISOString().slice(0,10);
 document.getElementById("today").textContent=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",weekday:"long"});
 document.getElementById("session-date").value=today;
@@ -156,7 +157,7 @@ function updateActiveWorkout(){
  <div class="target-line"><span>ЦЕЛЬ НА ПОДХОД</span><b>${item[4]}–${item[5]} ${/сек/.test(item[2])?'секунд':'повторений'}</b></div>
  <div class="guided-inputs"><label><span>ВЕС <small>КГ</small></span><div class="number-control"><button type="button" class="stepper" id="weight-minus" aria-label="Уменьшить вес">−</button><input id="active-weight" type="number" min="0" max="100" step="0.5" placeholder="0" value="${currentInputs[0].value||prevWeight}"><button type="button" class="stepper" id="weight-plus" aria-label="Увеличить вес">+</button></div></label><label><span>${/сек/.test(item[2])?'ВРЕМЯ':'ПОВТОРЕНИЯ'}</span><div class="number-control"><button type="button" class="stepper" id="reps-minus" aria-label="Уменьшить повторения">−</button><input id="active-reps" type="number" min="0" max="300" step="1" placeholder="${item[4]}" value="${currentInputs[1].value||prevReps}"><button type="button" class="stepper" id="reps-plus" aria-label="Увеличить повторения">+</button></div></label></div>
  <div class="guided-actions"><button class="primary complete-button" id="complete-set">Подход выполнен <span>✓</span></button><button class="secondary skip-button" id="jump-exercise">Список упражнений</button></div></div>
- <div class="rest-panel"><div class="rest-clock"><span class="eyebrow">ОТДЫХ МЕЖДУ ПОДХОДАМИ</span><strong id="timer-display">${formatTime(timerRemaining||90)}</strong></div><div class="timer-actions"><button class="secondary" id="timer-toggle">${timerRunning?"Пауза":"Старт"}</button><button class="secondary" id="timer-plus">+15 сек.</button><button class="secondary" id="timer-skip">Пропустить</button></div></div>`;
+ <div class="rest-panel"><div class="rest-clock"><span class="eyebrow">ОТДЫХ МЕЖДУ ПОДХОДАМИ</span><strong id="timer-display">${formatTime(timerRemaining||90)}</strong></div><div class="timer-actions"><button class="secondary" id="timer-toggle">${timerRunning?"Пауза":"Старт"}</button><button class="secondary" id="timer-plus">+15 сек.</button><button class="secondary" id="timer-skip">Пропустить</button></div><div class="timer-sound-row"><label><input id="timer-sound" type="checkbox" ${timerSoundEnabled?"checked":""}> Звуковой сигнал в конце отдыха</label><button class="secondary timer-test" id="timer-test" type="button">Проверить звук</button></div><p class="timer-hint">Когда таймер закончится, прозвучит сигнал — пора начинать следующий подход.</p></div>`;
  const bindStep=(id,inputId,delta,min=0)=>document.getElementById(id).addEventListener("click",()=>{const el=document.getElementById(inputId);el.value=String(Math.max(min,(Number(el.value)||0)+delta));el.dispatchEvent(new Event("input",{bubbles:true}));});
  bindStep("weight-minus","active-weight",-0.5);bindStep("weight-plus","active-weight",0.5);bindStep("reps-minus","active-reps",-1);bindStep("reps-plus","active-reps",1);
  document.getElementById("complete-set").addEventListener("click",()=>{
@@ -167,14 +168,35 @@ function updateActiveWorkout(){
  });
  document.getElementById("jump-exercise").addEventListener("click",()=>next.card.scrollIntoView({behavior:"smooth",block:"center"}));
  document.getElementById("timer-toggle").addEventListener("click",()=>timerRunning?pauseTimer():resumeTimer());
+ document.getElementById("timer-sound").addEventListener("change",e=>{timerSoundEnabled=e.target.checked;put("bodyup_timer_sound",timerSoundEnabled);if(timerSoundEnabled)unlockTimerAudio()});
+ document.getElementById("timer-test").addEventListener("click",()=>{unlockTimerAudio();playTimerChime()});
  document.getElementById("timer-plus").addEventListener("click",()=>{timerRemaining+=15;renderTimer()});
  document.getElementById("timer-skip").addEventListener("click",()=>{pauseTimer();timerRemaining=0;renderTimer()});
 }
 function formatTime(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`}
 function renderTimer(){const el=document.getElementById("timer-display");if(el)el.textContent=formatTime(timerRemaining)}
-function startTimer(seconds){pauseTimer();timerRemaining=seconds;timerRunning=true;renderTimer();timerInterval=setInterval(()=>{timerRemaining=Math.max(0,timerRemaining-1);renderTimer();if(timerRemaining===0)pauseTimer()},1000);const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Пауза"}
+function unlockTimerAudio(){
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ try{if(!audioContext)audioContext=new AudioCtx();if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});}catch(e){/* audio is optional */}
+}
+function playTimerChime(){
+ if(!timerSoundEnabled)return;
+ unlockTimerAudio();if(!audioContext)return;
+ try{
+  const ctx=audioContext,now=ctx.currentTime;
+  [880,1174.66,1567.98].forEach((frequency,i)=>{
+   const start=now+i*.22,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="sine";osc.frequency.setValueAtTime(frequency,start);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.22,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.19);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+.2);
+  });
+ }catch(e){/* browser may block audio until the next tap */}
+}
+function tickTimer(){timerRemaining=Math.max(0,timerRemaining-1);renderTimer();if(timerRemaining===0){pauseTimer();playTimerChime()}}
+function startTimer(seconds){pauseTimer();unlockTimerAudio();timerRemaining=seconds;timerRunning=true;renderTimer();timerInterval=setInterval(tickTimer,1000);const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Пауза"}
 function pauseTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=null;timerRunning=false;const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Продолжить"}
-function resumeTimer(){if(timerRemaining<=0){startTimer(90);return}timerRunning=true;timerInterval=setInterval(()=>{timerRemaining=Math.max(0,timerRemaining-1);renderTimer();if(timerRemaining===0)pauseTimer()},1000);const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Пауза"}
+function resumeTimer(){unlockTimerAudio();if(timerRemaining<=0){startTimer(90);return}timerRunning=true;timerInterval=setInterval(tickTimer,1000);const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Пауза"}
 
 document.getElementById("save-session").addEventListener("click",()=>{
  const draft=collectDraft(), exercises=draft.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.weight||s.reps||s.done)})).filter(e=>e.sets.length);
@@ -190,8 +212,28 @@ document.getElementById("sessions-stat").textContent=sessions.length;
 });
 function renderHistory(){
  const el=document.getElementById("history-list");
- el.innerHTML=sessions.length?sessions.map(s=>`<div class="history-item"><div><b>${s.date} · Тренировка ${s.plan}</b><small>${s.name} · ${s.exercises.length} упражнений</small></div><small>${s.exercises.reduce((a,e)=>a+e.sets.length,0)} подходов</small></div>`).join(""):'<div class="panel" style="padding:22px;color:var(--muted)">Пока нет сохранённых тренировок. Первая запись появится здесь.</div>';
+ const clearButton=document.getElementById("clear-history");
+ if(clearButton)clearButton.disabled=sessions.length===0;
+ el.innerHTML=sessions.length?sessions.map((s,i)=>`<div class="history-item"><div class="history-info"><b>${escSvg(s.date)} · Тренировка ${escSvg(s.plan)}</b><small>${escSvg(s.name)} · ${s.exercises.length} упражнений</small><small>${s.exercises.reduce((a,e)=>a+e.sets.length,0)} подходов</small></div><button class="danger danger-small" type="button" data-delete-session="${i}" aria-label="Удалить тренировку ${escSvg(s.date)}">Удалить</button></div>`).join(""):'<div class="panel history-empty">Пока нет сохранённых тренировок. Первая запись появится здесь.</div>';
 }
+function refreshSessionViews(){
+ put("bodyup_sessions",sessions);
+ document.getElementById("sessions-stat").textContent=sessions.length;
+ renderHistory();renderProgress();renderCoach();
+}
+document.getElementById("history-list").addEventListener("click",e=>{
+ const button=e.target.closest("[data-delete-session]");
+ if(!button)return;
+ const index=Number(button.dataset.deleteSession),session=sessions[index];
+ if(!session)return;
+ if(!confirm(`Удалить тренировку от ${session.date} (${session.plan})? Это действие нельзя отменить.`))return;
+ sessions.splice(index,1);refreshSessionViews();
+});
+document.getElementById("clear-history").addEventListener("click",()=>{
+ if(!sessions.length)return;
+ if(!confirm(`Удалить всю историю тренировок (${sessions.length} записей)? Данные веса тела, профиль и незавершённые тренировки сохранятся.`))return;
+ sessions=[];refreshSessionViews();
+});
 function escSvg(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function lineChart(data,opts={}){
  if(!data.length)return '<div class="chart-empty">Пока недостаточно данных для графика.</div>';
@@ -209,7 +251,48 @@ function barChart(data){
 }
 function getSessionVolume(s){return s.exercises.reduce((sum,e)=>sum+e.sets.reduce((n,set)=>n+(Number(set.weight)>0&&Number(set.reps)>0?Number(set.weight)*Number(set.reps):0),0),0)}
 function getExerciseSeries(name){return sessions.slice().reverse().map(s=>{const ex=s.exercises.find(e=>e.name===name);if(!ex)return null;const vals=ex.sets.map(x=>Number(x.weight)||0).filter(x=>x>0);return vals.length?{label:s.date,value:Math.max(...vals),short:s.date.slice(5)}:null}).filter(Boolean)}
+const measurementFields=[
+ {key:"chest",label:"Грудь"},{key:"waist",label:"Талия"},{key:"shoulders",label:"Плечи"},
+ {key:"arm",label:"Рука"},{key:"thigh",label:"Бедро"},{key:"calf",label:"Голень"}
+];
+function renderMeasurements(){
+ const cards=document.getElementById("measurement-cards"),history=document.getElementById("measurement-history");
+ if(!cards||!history)return;
+ const sorted=measurements.slice().sort((a,b)=>a.date.localeCompare(b.date));
+ cards.innerHTML=measurementFields.map(field=>{
+  const points=sorted.filter(m=>Number(m[field.key])>0);
+  const latest=points.at(-1),previous=points.at(-2),delta=latest&&previous?Number(latest[field.key])-Number(previous[field.key]):null;
+  const change=delta===null?"Пока нет динамики":`${delta>0?"+":""}${delta.toFixed(1)} см к прошлому замеру`;
+  const chart=points.length>1?lineChart(points.map(m=>({label:m.date,short:m.date.slice(5),value:Number(m[field.key])})),{decimals:1,label:`Изменение: ${field.label.toLowerCase()}`}):'<div class="chart-empty">Добавь ещё один замер для графика.</div>';
+  return `<article class="panel measurement-card"><div class="measurement-card-head"><span>${field.label}</span><strong>${latest?`${Number(latest[field.key]).toFixed(1)} <small>см</small>`:"—"}</strong></div><p class="muted">${change}</p><div class="measurement-chart">${chart}</div></article>`;
+ }).join("");
+ history.innerHTML=sorted.length?sorted.slice().reverse().map(m=>{
+  const values=measurementFields.filter(f=>Number(m[f.key])>0).map(f=>`${f.label}: ${Number(m[f.key]).toFixed(1)} см`).join(" · ");
+  return `<div class="measurement-row"><div><b>${escSvg(m.date)}</b><small>${escSvg(values||"Нет значений")}</small></div><button class="danger danger-small" type="button" data-delete-measurement="${escSvg(m.date)}">Удалить</button></div>`;
+ }).join(""):'<div class="chart-empty">Пока нет замеров. Добавь первую запись выше.</div>';
+}
+document.getElementById("measurement-date").value=today;
+document.getElementById("save-measurements").addEventListener("click",()=>{
+ const date=document.getElementById("measurement-date").value||today,record={date};
+ const status=document.getElementById("measurement-status");
+ for(const f of measurementFields){const raw=document.getElementById(`measure-${f.key}`).value;if(raw!==""){const n=Number(raw);if(!Number.isFinite(n)||n<=0){status.textContent=`Проверь значение поля «${f.label}».`;return}record[f.key]=n}}
+ const values=measurementFields.filter(f=>record[f.key]>0);
+ if(!values.length){status.textContent="Введи хотя бы один замер.";return}
+ const index=measurements.findIndex(m=>m.date===date);
+ if(index>=0)measurements[index]={...measurements[index],...record};else measurements.push(record);
+ put("bodyup_measurements",measurements);
+ measurementFields.forEach(f=>document.getElementById(`measure-${f.key}`).value="");
+ status.textContent=`Замеры за ${date} сохранены.`;renderMeasurements();renderCoach();
+});
+document.getElementById("measurement-history").addEventListener("click",e=>{
+ const button=e.target.closest("[data-delete-measurement]");if(!button)return;
+ const date=button.dataset.deleteMeasurement;
+ if(!confirm(`Удалить замеры за ${date}?`))return;
+ measurements=measurements.filter(m=>m.date!==date);put("bodyup_measurements",measurements);renderMeasurements();renderCoach();
+});
+
 function renderProgress(){
+ renderMeasurements();
  const sortedWeights=weights.slice().sort((a,b)=>a.date.localeCompare(b.date));
  document.getElementById("weight-history").innerHTML=sortedWeights.slice().reverse().map(w=>`<span class="weight-chip">${w.date}: <b>${Number(w.weight).toFixed(1)} кг</b></span>`).join('');
  document.getElementById("weight-chart").innerHTML=lineChart(sortedWeights.map(w=>({label:w.date,short:w.date.slice(5),value:Number(w.weight)})),{decimals:1,label:"Изменение веса тела"});
@@ -243,6 +326,26 @@ function coachAdvice(item){
  if(avg<min)return {kind:"hold",title:"Сначала закрепи текущую нагрузку",body:`Среднее число повторений в последней записи ниже целевого диапазона. Не увеличивай вес; проверь отдых, амплитуду и технику. При необходимости немного снизь нагрузку.`};
  return {kind:"hold",title:"Сохрани вес и добавляй повторы",body:`Последняя запись: ${topWeight} кг, в среднем ${avg.toFixed(1)} повтора. Оставь вес прежним и постепенно добавляй повторения, пока все подходы не достигнут ${max}.`};
 }
+function trendValue(records,key){
+ const cutoff=daysAgo(new Date(),30),list=records.filter(x=>parseISODate(x.date)&&parseISODate(x.date)>=cutoff&&Number(x[key])>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ if(list.length<2)return null;
+ const first=Number(list[0][key]),last=Number(list.at(-1)[key]);
+ return {delta:last-first,from:list[0].date,to:list.at(-1).date,count:list.length,last};
+}
+function trendLabel(result,unit){return result?`${result.delta>0?"+":""}${result.delta.toFixed(1)} ${unit}`:"Недостаточно данных"}
+function renderCoachBodyTrend(){
+ const box=document.getElementById("coach-body-trend");if(!box)return;
+ const w=trendValue(weights,"weight"),waist=trendValue(measurements,"waist"),chest=trendValue(measurements,"chest");
+ const metric=(label,value,detail)=>`<div class="body-trend-metric"><span>${label}</span><strong>${value}</strong><small>${detail}</small></div>`;
+ const detail=x=>x?`${x.from} → ${x.to}`:"Нужно минимум 2 записи за 30 дней";
+ let note="Записывай вес и замеры регулярно, желательно в одинаковых условиях. По двум цифрам нельзя точно определить, сколько набрано мышц или жира.";
+ if(w&&waist){
+  if(w.delta>0.2&&waist.delta<=0)note="Вес растёт, а талия пока не увеличилась. Это может быть обнадёживающим сочетанием, но не доказывает прирост мышц: продолжай наблюдать за трендом и силовыми показателями.";
+  else if(w.delta>0.2&&waist.delta>0.5)note="Вес и талия растут. Не спеши увеличивать калорийность: проверь средний тренд ещё 2–3 недели и оцени питание, восстановление и силовые результаты.";
+  else if(w.delta<-.2)note="Вес снижается. Если цель — набор мышечной массы, проверь, хватает ли питания и восстановления, особенно если падают рабочие веса.";
+ }
+ box.innerHTML=`<div class="coach-panel-head"><div><span class="eyebrow">ДИНАМИКА ФОРМЫ · 30 ДНЕЙ</span><h3>Вес и замеры тела</h3></div><span class="coach-pill">Тренд, не диагноз</span></div><div class="body-trend-grid">${metric("ВЕС",trendLabel(w,"кг"),detail(w))}${metric("ТАЛИЯ",trendLabel(waist,"см"),detail(waist))}${metric("ГРУДЬ",trendLabel(chest,"см"),detail(chest))}</div><p class="body-trend-note">${note}</p>`;
+}
 function renderCoach(){
  const now=new Date(),start=daysAgo(now,6);let week=sessions.filter(s=>{const d=parseISODate(s.date);return d&&d>=start&&d<=now}).length;
  const wc=document.getElementById("week-count");if(!wc)return;
@@ -256,6 +359,7 @@ function renderCoach(){
   return `<article class="recommendation ${tone}"><div class="recommendation-top"><span>${code} · ${escSvg(item[0])}</span><b>${a.kind==="up"?"ПРОГРЕСС":a.kind==="limit"?"ЛИМИТ ВЕСА":a.kind==="hold"?"ЗАКРЕПЛЕНИЕ":"СТАРТ"}</b></div><strong>${a.title}</strong><p>${a.body}</p></article>`;
  }).join("");
  document.getElementById("coach-recommendations").innerHTML=cards;
+ renderCoachBodyTrend();
 }
 
 document.getElementById("add-weight").addEventListener("click",()=>{
@@ -263,7 +367,7 @@ document.getElementById("add-weight").addEventListener("click",()=>{
  weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("weight-stat").innerHTML=`${v.toFixed(1)} <small>кг</small>`;document.getElementById("body-weight").value="";renderProgress();
 });
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"1.0",exportedAt:new Date().toISOString(),sessions,weights,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"1.3",exportedAt:new Date().toISOString(),sessions,weights,measurements,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
@@ -273,8 +377,8 @@ document.getElementById("import-file").addEventListener("change",async e=>{
  try{
   const data=JSON.parse(await file.text());
   if(!["BODYUP","IRON"].includes(data.app)||!Array.isArray(data.sessions)||!Array.isArray(data.weights))throw new Error("Файл не похож на резервную копию BODYUP.");
-  if(!confirm(`Заменить текущие данные? В копии: ${data.sessions.length} тренировок и ${data.weights.length} измерений веса.`))return;
-  sessions=data.sessions;weights=data.weights;put("bodyup_sessions",sessions);put("bodyup_weights",weights);
+  if(!confirm(`Заменить текущие данные? В копии: ${data.sessions.length} тренировок, ${data.weights.length} записей веса и ${(data.measurements||[]).length} записей замеров тела.`))return;
+  sessions=data.sessions;weights=data.weights;measurements=Array.isArray(data.measurements)?data.measurements:[];put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);
   ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("weight-stat").innerHTML=`${weights.at(-1)?.weight?.toFixed?.(1)||"75.0"} <small>кг</small>`;
