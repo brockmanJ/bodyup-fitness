@@ -80,30 +80,63 @@ function findNextSet(){
  }
  return null;
 }
+function getSuggestedWeight(exerciseName){
+ const logs=latestExerciseLogs(exerciseName);
+ if(!logs.length)return "";
+ const sets=logs[0].exercise.sets.filter(x=>x.done&&Number(x.weight)>0);
+ return sets.length?String(Math.max(...sets.map(x=>Number(x.weight)))):"";
+}
+function exerciseArt(name){
+ const lower=name.toLowerCase();
+ let symbol="DUMBBELL", movement="СИЛОВОЕ УПРАЖНЕНИЕ";
+ if(/жим/.test(lower)){symbol="PRESS";movement="ЖИМ ГАНТЕЛЕЙ"}
+ else if(/тяга/.test(lower)){symbol="ROW";movement="ТЯГА ГАНТЕЛИ"}
+ else if(/присед|выпад/.test(lower)){symbol="SQUAT";movement="РАБОТА НОГ"}
+ else if(/румынская|мост/.test(lower)){symbol="HINGE";movement="РАБОТА ЗАДНЕЙ ЦЕПИ"}
+ else if(/планка|dead bug/.test(lower)){symbol="CORE";movement="КОНТРОЛЬ КОРПУСА"}
+ else if(/развед/.test(lower)){symbol="FLY";movement="ИЗОЛИРУЮЩЕЕ ДВИЖЕНИЕ"}
+ else if(/сгибан|разгибан/.test(lower)){symbol="ARMS";movement="РАБОТА РУК"}
+ return `<div class="exercise-art" aria-label="Иллюстрация силового упражнения"><div class="art-glow"></div><svg viewBox="0 0 320 190" role="img" aria-hidden="true"><defs><linearGradient id="artLine" x1="0" x2="1"><stop stop-color="#b9ec61"/><stop offset="1" stop-color="#e4ffad"/></linearGradient></defs><path class="art-floor" d="M26 160H294"/><circle class="art-head" cx="158" cy="42" r="13"/><path class="art-body" d="M158 58L151 105L128 139M151 105L179 139M153 73L111 91L91 75M153 73L197 91L218 74"/><path class="art-limb" d="M128 139L115 158M179 139L192 158"/><path class="art-weight" d="M78 63V87M70 67V83M86 67V83M210 62V86M202 66V82M218 66V82"/><path class="art-bench" d="M105 124H211M119 124L111 151M197 124L205 151"/><circle class="art-joint" cx="151" cy="105" r="4"/><circle class="art-joint" cx="153" cy="73" r="4"/></svg><div class="art-caption"><span>${symbol}</span><b>${movement}</b></div></div>`;
+}
 function updateActiveWorkout(){
  const box=document.getElementById("active-workout"); if(!box)return;
+ const cards=[...document.querySelectorAll(".exercise")];
+ const total=cards.reduce((n,c)=>n+c.querySelectorAll(".sets:not(.head)").length,0);
+ const completed=cards.reduce((n,c)=>n+[...c.querySelectorAll(".sets:not(.head) .check")].filter(x=>x.checked).length,0);
  const next=findNextSet();
  if(!next){
-  box.innerHTML=`<div class="active-done"><span class="eyebrow">ОТЛИЧНАЯ РАБОТА</span><h3>Все подходы отмечены</h3><p>Сохрани тренировку, чтобы добавить её в историю.</p></div>`;
+  box.innerHTML=`<div class="active-done"><div class="done-mark">✓</div><span class="eyebrow">ТРЕНИРОВКА ЗАВЕРШЕНА</span><h3>Отличная работа!</h3><p>Все ${total} подходов выполнены. Сохрани тренировку, чтобы добавить её в историю.</p><div class="completion-track"><span style="width:100%"></span></div></div>`;
   return;
  }
- const planItem=plans[currentPlan].items[next.exerciseIndex], previous=next.setIndex>0?next.card.querySelectorAll(".sets:not(.head)")[next.setIndex-1]:null;
- const prevWeight=previous?.querySelectorAll("input")[0].value||"";
- box.innerHTML=`<div class="active-top"><div><span class="eyebrow">СЛЕДУЮЩИЙ ПОДХОД</span><h3>${planItem[0]}</h3><p>${planItem[1]}</p></div><span class="active-count">${next.exerciseIndex+1}/${plans[currentPlan].items.length}</span></div>
- <div class="active-setline"><b>Подход ${next.setIndex+1} из ${planItem[3]}</b><span>Цель: ${planItem[4]}–${planItem[5]} повторений</span></div>
- <div class="active-inputs"><label>Вес, кг<input id="active-weight" type="number" min="0" max="100" step="0.5" placeholder="Например, 12" value="${prevWeight}"></label><label>Повторения<input id="active-reps" type="number" min="0" max="100" step="1" placeholder="${planItem[4]}–${planItem[5]}"></label></div>
- <div class="active-actions"><button class="primary" id="complete-set">Подход выполнен ✓</button><button class="secondary" id="jump-exercise">К упражнению</button></div>
- <div class="rest-panel"><div><span class="eyebrow">ОТДЫХ</span><strong id="timer-display">${formatTime(timerRemaining||90)}</strong></div><div class="timer-actions"><button class="secondary" id="timer-toggle">${timerRunning?"Пауза":"Старт"}</button><button class="secondary" id="timer-plus">+15 сек.</button><button class="secondary" id="timer-skip">Пропустить</button></div></div>`;
+ const item=plans[currentPlan].items[next.exerciseIndex];
+ const rows=[...next.card.querySelectorAll(".sets:not(.head)")];
+ const currentRow=rows[next.setIndex];
+ const currentInputs=currentRow.querySelectorAll("input");
+ const previous=next.setIndex>0?rows[next.setIndex-1]:null;
+ const prevWeight=previous?.querySelectorAll("input")[0].value||getSuggestedWeight(item[0]);
+ const prevReps=previous?.querySelectorAll("input")[1].value||"";
+ const progress=total?Math.round(completed/total*100):0;
+ const setDots=rows.map((row,i)=>`<span class="set-dot ${row.querySelector('.check').checked?'done':i===next.setIndex?'current':''}">${i+1}</span>`).join("");
+ box.innerHTML=`<div class="session-progress"><div><span class="eyebrow">ТВОЯ ТРЕНИРОВКА ${currentPlan}</span><b>${completed} <small>/ ${total} подходов</small></b></div><span class="progress-percent">${progress}%</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
+ <div class="guided-exercise"><div class="guided-heading"><div><span class="eyebrow">УПРАЖНЕНИЕ ${next.exerciseIndex+1} ИЗ ${plans[currentPlan].items.length}</span><h3>${item[0]}</h3><p>${item[1]}</p></div><span class="exercise-count">${next.exerciseIndex+1}/${plans[currentPlan].items.length}</span></div>
+ ${exerciseArt(item[0])}
+ <div class="set-selector"><div><span class="eyebrow">ТЕКУЩИЙ ПОДХОД</span><b>Подход ${next.setIndex+1} <small>из ${item[3]}</small></b></div><div class="set-dots">${setDots}</div></div>
+ <div class="target-line"><span>ЦЕЛЬ НА ПОДХОД</span><b>${item[4]}–${item[5]} ${/сек/.test(item[2])?'секунд':'повторений'}</b></div>
+ <div class="guided-inputs"><label><span>ВЕС <small>КГ</small></span><div class="number-control"><button type="button" class="stepper" id="weight-minus" aria-label="Уменьшить вес">−</button><input id="active-weight" type="number" min="0" max="100" step="0.5" placeholder="0" value="${currentInputs[0].value||prevWeight}"><button type="button" class="stepper" id="weight-plus" aria-label="Увеличить вес">+</button></div></label><label><span>${/сек/.test(item[2])?'ВРЕМЯ':'ПОВТОРЕНИЯ'}</span><div class="number-control"><button type="button" class="stepper" id="reps-minus" aria-label="Уменьшить повторения">−</button><input id="active-reps" type="number" min="0" max="300" step="1" placeholder="${item[4]}" value="${currentInputs[1].value||prevReps}"><button type="button" class="stepper" id="reps-plus" aria-label="Увеличить повторения">+</button></div></label></div>
+ <div class="guided-actions"><button class="primary complete-button" id="complete-set">Подход выполнен <span>✓</span></button><button class="secondary skip-button" id="jump-exercise">Список упражнений</button></div></div>
+ <div class="rest-panel"><div class="rest-clock"><span class="eyebrow">ОТДЫХ МЕЖДУ ПОДХОДАМИ</span><strong id="timer-display">${formatTime(timerRemaining||90)}</strong></div><div class="timer-actions"><button class="secondary" id="timer-toggle">${timerRunning?"Пауза":"Старт"}</button><button class="secondary" id="timer-plus">+15 сек.</button><button class="secondary" id="timer-skip">Пропустить</button></div></div>`;
+ const bindStep=(id,inputId,delta,min=0)=>document.getElementById(id).addEventListener("click",()=>{const el=document.getElementById(inputId);el.value=String(Math.max(min,(Number(el.value)||0)+delta));el.dispatchEvent(new Event("input",{bubbles:true}));});
+ bindStep("weight-minus","active-weight",-0.5);bindStep("weight-plus","active-weight",0.5);bindStep("reps-minus","active-reps",-1);bindStep("reps-plus","active-reps",1);
  document.getElementById("complete-set").addEventListener("click",()=>{
-  const weight=document.getElementById("active-weight").value, reps=document.getElementById("active-reps").value;
+  const weight=document.getElementById("active-weight").value,reps=document.getElementById("active-reps").value;
   if(!reps){document.getElementById("active-reps").focus();return}
-  const inputs=next.row.querySelectorAll("input"); inputs[0].value=weight;inputs[1].value=reps;next.row.querySelector(".check").checked=true;
-  autosaveDraft(); startTimer(90); 
+  currentInputs[0].value=weight;currentInputs[1].value=reps;currentRow.querySelector(".check").checked=true;
+  autosaveDraft();startTimer(90);
  });
  document.getElementById("jump-exercise").addEventListener("click",()=>next.card.scrollIntoView({behavior:"smooth",block:"center"}));
  document.getElementById("timer-toggle").addEventListener("click",()=>timerRunning?pauseTimer():resumeTimer());
- document.getElementById("timer-plus").addEventListener("click",()=>{timerRemaining+=15;renderTimer();});
- document.getElementById("timer-skip").addEventListener("click",()=>{pauseTimer();timerRemaining=0;renderTimer();});
+ document.getElementById("timer-plus").addEventListener("click",()=>{timerRemaining+=15;renderTimer()});
+ document.getElementById("timer-skip").addEventListener("click",()=>{pauseTimer();timerRemaining=0;renderTimer()});
 }
 function formatTime(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`}
 function renderTimer(){const el=document.getElementById("timer-display");if(el)el.textContent=formatTime(timerRemaining)}
@@ -198,7 +231,7 @@ document.getElementById("add-weight").addEventListener("click",()=>{
  weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("weight-stat").innerHTML=`${v.toFixed(1)} <small>кг</small>`;document.getElementById("body-weight").value="";renderProgress();
 });
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"0.6",exportedAt:new Date().toISOString(),sessions,weights,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"0.7",exportedAt:new Date().toISOString(),sessions,weights,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
