@@ -1,27 +1,29 @@
 const plans = {
- A:{name:"База и сила",items:[
+ A:{name:"Грудь · спина · плечи · ноги",items:[
  ["Жим гантелей лёжа","Грудь · трицепс","3 × 8–12",3,8,12],
- ["Тяга гантели одной рукой","Спина","3 × 10–15 на руку",3,10,15],
- ["Болгарские приседания","Ноги · ягодицы","3 × 10–12 на ногу",3,10,12],
- ["Жим гантелей сидя","Плечи · трицепс","2 × 8–12",2,8,12],
- ["Разведение гантелей в стороны","Средняя дельта","2 × 12–20",2,12,20],
- ["Планка","Корпус","3 × 30–60 сек.",3,30,60]
+ ["Тяга гантели одной рукой","Широчайшие · середина спины","3 × 10–15 на руку",3,10,15],
+ ["Болгарские приседания","Квадрицепсы · ягодицы","3 × 8–12 на ногу",3,8,12],
+ ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
+ ["Сгибание гантелей на наклонной скамье","Бицепс","2 × 10–15",2,10,15],
+ ["Разгибание гантели из-за головы","Трицепс","2 × 10–15",2,10,15]
  ]},
- B:{name:"Объём и ноги",items:[
- ["Румынская тяга с гантелями","Задняя поверхность бедра · ягодицы","3 × 10–15",3,10,15],
- ["Жим гантелей на наклонной лавке","Грудь · трицепс","3 × 8–12",3,8,12],
- ["Тяга двух гантелей в наклоне","Спина","3 × 10–15",3,10,15],
- ["Выпады назад","Ноги · ягодицы","2 × 10–12 на ногу",2,10,12],
- ["Разведение гантелей в наклоне","Задняя дельта","2 × 12–20",2,12,20],
- ["Dead Bug","Корпус","3 × 10 на сторону",3,10,10]
+ B:{name:"Верх груди · спина · задняя цепь",items:[
+ ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 8–12",3,8,12],
+ ["Тяга гантелей с опорой грудью","Широчайшие · середина спины","3 × 10–15",3,10,15],
+ ["Румынская тяга с гантелями","Задняя поверхность бедра · ягодицы","3 × 8–12",3,8,12],
+ ["Выпады назад","Квадрицепсы · ягодицы","2 × 10–12 на ногу",2,10,12],
+ ["Разведение гантелей в наклоне","Задняя дельта · верх спины","3 × 12–20",3,12,20],
+ ["Молотковые сгибания","Бицепс · плечевая мышца","2 × 10–15",2,10,15],
+ ["Французский жим гантелей лёжа","Трицепс","2 × 10–15",2,10,15]
  ]},
- C:{name:"Баланс и развитие",items:[
- ["Жим гантелей лёжа","Грудь · трицепс","3 × 10–12",3,10,12],
- ["Тяга гантели одной рукой","Спина","3 × 10–15 на руку",3,10,15],
- ["Приседания с гантелью","Ноги · ягодицы","3 × 12–15",3,12,15],
- ["Ягодичный мост с гантелью","Ягодицы","3 × 12–15",3,12,15],
- ["Сгибание рук с гантелями","Бицепс","2 × 10–15",2,10,15],
- ["Разгибание рук из-за головы","Трицепс","2 × 10–15",2,10,15]
+ C:{name:"Грудь · ширина спины · плечи · ноги",items:[
+ ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 10–12",3,10,12],
+ ["Тяга гантели одной рукой","Широчайшие · середина спины","3 × 10–15 на руку",3,10,15],
+ ["Приседания с гантелью","Квадрицепсы · ягодицы","3 × 10–15",3,10,15],
+ ["Пуловер с гантелью","Широчайшие · грудные","2 × 10–15",2,10,15],
+ ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
+ ["Ягодичный мост с гантелью","Ягодицы","2 × 12–15",2,12,15],
+ ["Подъёмы на носки стоя с гантелями","Икры","3 × 12–20",3,12,20]
  ]}
 };
 const titles={home:"Твой обзор",workout:"Тренировка",history:"История",progress:"Прогресс",coach:"Умный тренер",profile:"Профиль"};
@@ -62,7 +64,7 @@ function loadPlan(code){
  document.getElementById("workout-heading").textContent=`Тренировка ${code} · ${p.name}`;
  if(draft?.date)document.getElementById("session-date").value=draft.date;
  document.getElementById("exercise-list").innerHTML=p.items.map((e,i)=>{
-  const saved=draft?.exercises?.[i]?.sets||[];
+  const saved=draft?.exercises?.find(x=>x.name===e[0])?.sets||[];
   return `<article class="exercise" data-exercise="${i}"><div class="exercise-head"><h3>${i+1}. ${e[0]}</h3><span class="target">${e[3]} подхода</span></div><p>${e[1]} · цель ${e[2]}</p><div class="sets head"><span>№</span><span>Вес, кг</span><span>Повторы</span><span>✓</span></div>${Array.from({length:e[3]},(_,n)=>{const s=saved[n]||{};return `<div class="sets" data-set="${n}"><span class="set-no">${n+1}</span><input type="number" min="0" max="100" step="0.5" placeholder="—" aria-label="Вес" value="${s.weight||""}"><input type="number" min="0" max="100" step="1" placeholder="${e[4]}–${e[5]}" aria-label="Повторения" value="${s.reps||""}"><input class="check" type="checkbox" aria-label="Подход выполнен" ${s.done?"checked":""}></div>`}).join("")}</article>`;
  }).join("");
  document.getElementById("session-date").value=draft?.date||today;
@@ -118,7 +120,12 @@ function exerciseArt(name){
  else if(/планка/.test(lower)){movement='ПЛАНКА';tip='Удерживай прямую линию тела и не провисай в пояснице.'}
  else if(/dead bug/.test(lower)){movement='DEAD BUG';tip='Опускай противоположные руку и ногу, удерживая поясницу прижатой.'}
  else if(/сгибан/.test(lower)){movement='СГИБАНИЕ РУК';tip='Держи локти у корпуса и не помогай себе раскачиванием.'}
- else if(/разгибан/.test(lower)){movement='РАЗГИБАНИЕ НА ТРИЦЕПС';tip='Сохраняй локти стабильными, двигай предплечьями.'}
+ else if(/разгибан|французский жим/.test(lower)){movement='РАЗГИБАНИЕ НА ТРИЦЕПС';tip='Сохраняй плечи и локти стабильными, не разводи локти широко.'}
+ else if(/молотков/.test(lower)){movement='МОЛОТКОВЫЕ СГИБАНИЯ';tip='Держи ладони обращёнными друг к другу, не раскачивай корпус.'}
+ else if(/сгибание гантелей на наклонной/.test(lower)){movement='СГИБАНИЕ НА БИЦЕПС';tip='Прижми спину к наклонной скамье и не уводи локти вперёд.'}
+ else if(/пуловер/.test(lower)){movement='ПУЛОВЕР';tip='Слегка согни локти, опускай гантель за голову только в комфортной амплитуде.'}
+ else if(/подъёмы на носки|подъемы на носки/.test(lower)){movement='ПОДЪЁМЫ НА НОСКИ';tip='Опускай пятки подконтрольно и поднимайся высоко без пружинящих рывков.'}
+ else if(/с опорой грудью/.test(lower)){movement='ТЯГА С ОПОРОЙ ГРУДЬЮ';tip='Упрись грудью в наклонную скамью, тяни локти назад и не отрывай корпус.'}
  const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' dumbbell exercise proper form demonstration');
  const media=item?`<iframe class="demo-video-frame" src="https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&mute=1&loop=1&playlist=${item.id}&controls=1&playsinline=1&rel=0" title="${item.title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`:`<div class="demo-video-missing"><div class="demo-play">▶</div><b>Видеодемонстрация</b><span>Открой подборку роликов для этого упражнения</span><a href="${searchUrl}" target="_blank" rel="noopener">Смотреть видео <span>↗</span></a></div>`;
  return `<section class="exercise-demo" aria-label="Демонстрация: ${name}"><div class="demo-video">${media}<div class="demo-corner"><span class="demo-live-dot"></span> ${item?'ВИДЕОУРОК':'БИБЛИОТЕКА УПРАЖНЕНИЙ'}</div></div><div class="demo-caption"><div><span class="demo-kicker">${item?`ИСТОЧНИК · ${item.source.toUpperCase()}`:'ТЕХНИКА ВЫПОЛНЕНИЯ'}</span><b>${movement}</b><small>${tip}</small></div><a href="${searchUrl}" target="_blank" rel="noopener" aria-label="Найти видео упражнения">↗</a></div><p class="demo-note">Видео загружается из интернета. Остальные функции BODYUP продолжают работать офлайн.</p></section>`;
@@ -256,7 +263,7 @@ document.getElementById("add-weight").addEventListener("click",()=>{
  weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("weight-stat").innerHTML=`${v.toFixed(1)} <small>кг</small>`;document.getElementById("body-weight").value="";renderProgress();
 });
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"0.7",exportedAt:new Date().toISOString(),sessions,weights,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"1.0",exportedAt:new Date().toISOString(),sessions,weights,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
