@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111511">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BODYUP">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="description" content="BODYUP FITNESS — персональный фитнес-дневник">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>BODYUP FITNESS — Персональный фитнес-тренер</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">B</div><div><b>BODYUP</b><small>FITNESS</small></div></div>
+      <nav>
+        <button class="nav active" data-page="home">⌂ <span>Обзор</span></button>
+        <button class="nav" data-page="workout">▣ <span>Тренировка</span></button>
+        <button class="nav" data-page="history">◷ <span>История</span></button>
+        <button class="nav" data-page="progress">↗ <span>Прогресс</span></button>
+        <button class="nav" data-page="coach">✦ <span>Тренер</span></button>
+        <button class="nav" data-page="profile">⚙ <span>Профиль</span></button>
+      </nav>
+      <div class="sidebar-foot">ТВОЙ ПУТЬ. ТВОЙ ПРОГРЕСС.</div>
+    </aside>
+    <main>
+      <header class="topbar"><div><span class="eyebrow">PERSONAL FITNESS SYSTEM</span><h1 id="page-title">Твой обзор</h1></div><div class="today" id="today"></div></header>
+      <section id="home" class="page active">
+        <div class="welcome panel"><div><span class="eyebrow">ПЕРСОНАЛЬНЫЙ ПЛАН</span><h2>Становись сильнее<br>шаг за шагом.</h2><p>Твоя цель — рекомпозиция тела: сила, мышцы и устойчивый прогресс.</p><button class="primary" data-go="workout">Начать тренировку <span>→</span></button></div><div class="hero-symbol">BODYUP<span>+</span></div></div>
+        <div class="stats">
+          <article class="stat"><span>ТЕКУЩИЙ ВЕС</span><strong id="weight-stat">75.0 <small>кг</small></strong><small>Стартовый показатель</small></article>
+          <article class="stat"><span>ТРЕНИРОВОК</span><strong id="sessions-stat">0</strong><small>Сохранено в дневнике</small></article>
+          <article class="stat"><span>ОБОРУДОВАНИЕ</span><strong>16 <small>кг</small></strong><small>Максимум на одну гантель</small></article>
+        </div>
+        <div class="section-head"><div><span class="eyebrow">ТВОЯ НЕДЕЛЯ</span><h2>План тренировок</h2></div><span class="tag">3 раза в неделю</span></div>
+        <div class="program-cards">
+          <button class="program-card" data-plan="A"><span class="day">ПН · A</span><b>База и сила</b><small>Грудь · спина · ноги · плечи</small><span class="card-arrow">↗</span></button>
+          <button class="program-card" data-plan="B"><span class="day">СР · B</span><b>Объём и ноги</b><small>Ноги · грудь · спина · корпус</small><span class="card-arrow">↗</span></button>
+          <button class="program-card" data-plan="C"><span class="day">ПТ · C</span><b>Баланс и развитие</b><small>Грудь · спина · ноги · руки</small><span class="card-arrow">↗</span></button>
+        </div>
+        <div class="note"><b>Подсказка BODYUP</b><p>Записывай фактические веса и повторения. Повышай нагрузку постепенно, сохраняя технику и 1–3 повторения в запасе.</p></div>
+      </section>
+      <section id="workout" class="page">
+        <div class="workout-toolbar panel"><div><span class="eyebrow">ТРЕНИРОВОЧНЫЙ ДНЕВНИК</span><h2 id="workout-heading">Тренировка A · База и сила</h2></div><div class="toolbar-controls"><select id="plan-select"><option value="A">Тренировка A</option><option value="B">Тренировка B</option><option value="C">Тренировка C</option></select><input id="session-date" type="date"></div></div>
+        <section id="active-workout" class="active-workout panel" aria-live="polite"></section>
+        <div id="exercise-list" class="exercise-list"></div>
+        <div class="save-row"><span id="save-status">Данные сохраняются на этом устройстве.</span><button class="primary" id="save-session">Сохранить тренировку</button></div>
+      </section>
+      <section id="history" class="page">
+        <div class="section-head"><div><span class="eyebrow">ЖУРНАЛ</span><h2>История тренировок</h2></div></div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+      <section id="progress" class="page">
+        <div class="section-head"><div><span class="eyebrow">АНАЛИТИКА</span><h2>Твой прогресс</h2></div></div>
+        <div class="analytics-grid">
+          <div class="panel analytics-card"><div class="analytics-head"><div><h3>Вес тела</h3><p class="muted">Динамика измерений, кг</p></div><span class="metric" id="weight-trend">—</span></div><div id="weight-chart" class="chart-wrap"></div><div class="weight-entry"><input id="body-weight" type="number" min="30" max="300" step="0.1" placeholder="Вес, кг"><button class="primary" id="add-weight">Записать</button></div><div id="weight-history" class="weight-history"></div></div>
+          <div class="panel analytics-card"><div class="analytics-head"><div><h3>Тренировочный объём</h3><p class="muted">Сумма вес × повторения за тренировку</p></div><span class="metric" id="volume-total">0 кг</span></div><div id="volume-chart" class="chart-wrap"></div><p class="chart-footnote">Учитываются только подходы с заполненными весом и повторениями.</p></div>
+        </div>
+        <div class="panel analytics-card strength-card"><div class="analytics-head"><div><h3>Силовые показатели</h3><p class="muted">Максимальный записанный рабочий вес по упражнению</p></div><select id="strength-exercise" aria-label="Выбрать упражнение"></select></div><div id="strength-chart" class="chart-wrap"></div><div id="strength-summary" class="strength-summary">Пока недостаточно данных.</div></div>
+      </section>
+      <section id="coach" class="page">
+        <div class="section-head"><div><span class="eyebrow">АДАПТИВНЫЕ РЕКОМЕНДАЦИИ</span><h2>Твой умный тренер</h2></div><span class="tag">Правила прогрессии</span></div>
+        <div class="coach-overview">
+          <article class="coach-stat"><span>ТРЕНИРОВОК ЗА 7 ДНЕЙ</span><strong id="week-count">0 / 3</strong><small id="week-message">Начни с первой тренировки недели.</small></article>
+          <article class="coach-stat"><span>СЛЕДУЮЩАЯ ТРЕНИРОВКА</span><strong id="next-plan">A · База</strong><small id="next-plan-note">Чередуй A → B → C.</small></article>
+        </div>
+        <div class="panel coach-panel"><div class="coach-panel-head"><div><span class="eyebrow">ПЛАН ДЕЙСТВИЙ</span><h3>Рекомендации по упражнениям</h3></div><span class="coach-pill">1–3 повтора в запасе</span></div><div id="coach-recommendations" class="coach-recommendations"></div></div>
+        <div class="note"><b>Как BODYUP принимает решения</b><p>Рекомендации основаны на сохранённых весах и повторах. Если все рабочие подходы достигли верхней границы диапазона при чистой технике, предлагается небольшой шаг нагрузки. При достижении 16 кг на гантель приложение предлагает усложнить выполнение, а не превышать доступный вес. Самочувствие и техника всегда важнее подсказки.</p></div>
+      </section>
+      <section id="profile" class="page">
+        <div class="section-head"><div><span class="eyebrow">ТВОИ ДАННЫЕ</span><h2>Профиль</h2></div></div>
+        <div class="panel profile-grid">
+          <label>Возраст<input value="26 лет" readonly></label><label>Рост<input value="179 см" readonly></label><label>Стартовый вес<input value="75 кг" readonly></label><label>Цель<input value="Рекомпозиция тела" readonly></label><label>Опыт<input value="Средний" readonly></label><label>Тренировки<input value="3 раза в неделю" readonly></label><label>Оборудование<input value="Регулируемые гантели до 16 кг, регулируемая лавка" readonly></label>
+        </div>
+        <div class="note"><b>Резервная копия</b><p>Экспортируй дневник в JSON, чтобы перенести его на другое устройство или сохранить копию.</p><div class="backup-actions"><button class="secondary" id="export-data">Экспортировать данные</button><button class="secondary" id="import-data">Восстановить из копии</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><p id="backup-status" class="muted" aria-live="polite"></p></div>
+      </section>
+      <footer>BODYUP FITNESS · ПЕРСОНАЛЬНЫЙ ФИТНЕС-ДНЕВНИК <span>BODYUP FITNESS · SMART COACH</span></footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
