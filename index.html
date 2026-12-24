@@ -18,12 +18,30 @@
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">B</div><div><b>BODYUP</b><small>FITNESS</small></div></div>
       <nav>
-        <button class="nav active" data-page="home">⌂ <span>Обзор</span></button>
-        <button class="nav" data-page="workout">▣ <span>Тренировка</span></button>
-        <button class="nav" data-page="history">◷ <span>История</span></button>
-        <button class="nav" data-page="progress">↗ <span>Прогресс</span></button>
-        <button class="nav" data-page="coach">✦ <span>Тренер</span></button>
-        <button class="nav" data-page="profile">⚙ <span>Профиль</span></button>
+        <button class="nav active" data-page="home">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+          <span>Обзор</span>
+        </button>
+        <button class="nav" data-page="workout">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>
+          <span>Тренировка</span>
+        </button>
+        <button class="nav" data-page="history">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>История</span>
+        </button>
+        <button class="nav" data-page="progress">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 4-6"/></svg>
+          <span>Прогресс</span>
+        </button>
+        <button class="nav" data-page="coach">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span>Тренер</span>
+        </button>
+        <button class="nav" data-page="profile">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+          <span>Профиль</span>
+        </button>
       </nav>
       <div class="sidebar-foot">ТВОЙ ПУТЬ. ТВОЙ ПРОГРЕСС.</div>
     </aside>
@@ -53,6 +71,14 @@
       </section>
       <section id="history" class="page">
         <div class="section-head history-heading"><div><span class="eyebrow">ЖУРНАЛ</span><h2>История тренировок</h2></div><button class="danger" id="clear-history" type="button">Очистить историю</button></div>
+        <div class="history-filters">
+          <select id="history-filter-plan" aria-label="Фильтр по плану">
+            <option value="all">Все планы</option>
+            <option value="A">Тренировка A</option>
+            <option value="B">Тренировка B</option>
+            <option value="C">Тренировка C</option>
+          </select>
+        </div>
         <div id="history-list" class="history-list"></div>
       </section>
       <section id="progress" class="page">
@@ -61,7 +87,7 @@
           <div class="panel analytics-card"><div class="analytics-head"><div><h3>Вес тела</h3><p class="muted">Динамика измерений, кг</p></div><span class="metric" id="weight-trend">—</span></div><div id="weight-chart" class="chart-wrap"></div><div class="weight-entry"><input id="body-weight" type="number" min="30" max="300" step="0.1" placeholder="Вес, кг"><button class="primary" id="add-weight">Записать</button></div><div id="weight-history" class="weight-history"></div></div>
           <div class="panel analytics-card"><div class="analytics-head"><div><h3>Тренировочный объём</h3><p class="muted">Сумма вес × повторения за тренировку</p></div><span class="metric" id="volume-total">0 кг</span></div><div id="volume-chart" class="chart-wrap"></div><p class="chart-footnote">Учитываются только подходы с заполненными весом и повторениями.</p></div>
         </div>
-        <div class="panel analytics-card strength-card"><div class="analytics-head"><div><h3>Силовые показатели</h3><p class="muted">Максимальный записанный рабочий вес по упражнению</p></div><select id="strength-exercise" aria-label="Выбрать упражнение"></select></div><div id="strength-chart" class="chart-wrap"></div><div id="strength-summary" class="strength-summary">Пока недостаточно данных.</div></div>
+        <div class="panel analytics-card strength-card"><div class="analytics-head"><div><h3>Силовые показатели</h3><p class="muted">Оценка 1ПМ (Epley): вес × (1 + повторы/30)</p></div><select id="strength-exercise" aria-label="Выбрать упражнение"></select></div><div id="strength-chart" class="chart-wrap"></div><div id="strength-summary" class="strength-summary">Пока недостаточно данных.</div></div>
         <div class="section-head measurements-title"><div><span class="eyebrow">ФОРМА И СОСТАВ ТЕЛА</span><h2>Замеры тела</h2></div><span class="tag">Сантиметры</span></div>
         <div class="panel measurements-panel">
           <div class="measurements-intro"><b>Фиксируй изменения, а не только цифру на весах</b><p class="muted">Вводи только те показатели, которые измерил. Остальные поля можно оставить пустыми.</p></div>
@@ -92,13 +118,20 @@
       <section id="profile" class="page">
         <div class="section-head"><div><span class="eyebrow">ТВОИ ДАННЫЕ</span><h2>Профиль</h2></div></div>
         <div class="panel profile-grid">
-          <label>Возраст<input value="26 лет" readonly></label><label>Рост<input value="179 см" readonly></label><label>Стартовый вес<input value="75 кг" readonly></label><label>Цель<input value="Рекомпозиция тела" readonly></label><label>Опыт<input value="Средний" readonly></label><label>Тренировки<input value="3 раза в неделю" readonly></label><label>Оборудование<input value="Регулируемые гантели до 16 кг, регулируемая лавка" readonly></label>
+          <label>Возраст<input id="profile-age" type="number" min="10" max="100" step="1" placeholder="Например, 26"></label>
+          <label>Рост, см<input id="profile-height" type="number" min="100" max="250" step="1" placeholder="Например, 179"></label>
+          <label>Стартовый вес, кг<input id="profile-start-weight" type="number" min="30" max="300" step="0.1" placeholder="Например, 75"></label>
+        </div>
+        <div class="profile-actions">
+          <button class="primary" id="save-profile">Сохранить профиль</button>
+          <span id="profile-status" class="muted" aria-live="polite">Данные хранятся на этом устройстве.</span>
         </div>
         <div class="note"><b>Резервная копия</b><p>Экспортируй дневник в JSON, чтобы перенести его на другое устройство или сохранить копию.</p><div class="backup-actions"><button class="secondary" id="export-data">Экспортировать данные</button><button class="secondary" id="import-data">Восстановить из копии</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><p id="backup-status" class="muted" aria-live="polite"></p></div>
       </section>
       <footer>BODYUP FITNESS · ПЕРСОНАЛЬНЫЙ ФИТНЕС-ДНЕВНИК <span>BODYUP FITNESS · SMART COACH</span></footer>
     </main>
   </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>
