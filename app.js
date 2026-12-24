@@ -36,6 +36,7 @@ let timerSoundEnabled=get("bodyup_timer_sound",true), audioContext=null;
 let timerDuration=get("bodyup_timer_duration",90);
 let timerVoiceEnabled=get("bodyup_timer_voice",true), lastSpokenSecond=null;
 let schedule=get("bodyup_schedule",{A:"mon",B:"wed",C:"fri"});
+let overrides=get("bodyup_overrides",{});
 let calendarMonth=new Date();calendarMonth.setDate(1);
 const WEEKDAYS={mon:"ПН",tue:"ВТ",wed:"СР",thu:"ЧТ",fri:"ПТ",sat:"СБ",sun:"ВС"};
 const WEEKDAY_KEYS=["mon","tue","wed","thu","fri","sat","sun"];
@@ -459,6 +460,8 @@ document.querySelectorAll("[data-volume-range]").forEach(b=>b.addEventListener("
 function isoDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function weekdayKey(d){return WEEKDAY_KEYS[(d.getDay()+6)%7]}
 function planForDate(dateObj){
+ const iso=isoDate(dateObj);
+ if(Object.prototype.hasOwnProperty.call(overrides,iso))return overrides[iso];
  const wd=weekdayKey(dateObj);
  for(const code of ["A","B","C"])if(schedule[code]===wd)return code;
  return null;
@@ -484,13 +487,17 @@ function renderCalendar(){
   if(session&&plan){cls+=" done";done++;planned++}
   else if(plan&&isPast){cls+=" missed";missed++;planned++}
   else if(plan){cls+=" planned";planned++}
+  const hasOverride=Object.prototype.hasOwnProperty.call(overrides,iso);
   const planBadge=plan?`<span class="cal-plan ${plan}">${plan}</span>`:"";
-  return `<button type="button" class="${cls}" data-cal-date="${iso}" data-cal-plan="${plan||""}" aria-label="${dateObj.getDate()} ${dateObj.toLocaleDateString("ru-RU",{month:"long"})}${plan?", тренировка "+plan:""}"><span class="cal-num">${dateObj.getDate()}</span>${planBadge}</button>`;
+  const transferBadge=hasOverride?`<span class="cal-transfer-badge">перенос</span>`:"";
+  return `<button type="button" class="${cls}" data-cal-date="${iso}" data-cal-plan="${plan||""}" aria-label="${dateObj.getDate()} ${dateObj.toLocaleDateString("ru-RU",{month:"long"})}${plan?", тренировка "+plan:""}"><span class="cal-num">${dateObj.getDate()}</span>${planBadge}${transferBadge}<span class="cal-more" data-cal-more="${iso}" role="button" aria-label="Действия с днём ${iso}">⋯</span></button>`;
  }).join("");
  const pct=planned?Math.round(done/planned*100):0;
  document.getElementById("calendar-stats").innerHTML=`<div class="cal-stat"><span>ВЫПОЛНЕНО</span><strong>${done}</strong></div><div class="cal-stat"><span>ЗАПЛАНИРОВАНО</span><strong>${planned}</strong></div><div class="cal-stat"><span>ПРОПУЩЕНО</span><strong>${missed}</strong></div><div class="cal-stat"><span>ПЛАН, %</span><strong>${pct}%</strong></div>`;
 }
 document.getElementById("calendar-grid").addEventListener("click",e=>{
+ const more=e.target.closest("[data-cal-more]");
+ if(more){openDaySheet(more.dataset.calMore);return}
  const btn=e.target.closest("[data-cal-date]");if(!btn)return;
  const date=btn.dataset.calDate,plan=btn.dataset.calPlan;
  if(!plan)return;
@@ -502,6 +509,14 @@ document.getElementById("calendar-grid").addEventListener("click",e=>{
 });
 document.getElementById("cal-prev").addEventListener("click",()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar()});
 document.getElementById("cal-next").addEventListener("click",()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar()});
+document.getElementById("cal-transfer-reset").addEventListener("click",()=>{
+ if(!Object.keys(overrides).length){showToast("Переносов нет");return}
+ if(!confirm("Сбросить все переносы и вернуться к расписанию по дням недели?"))return;
+ overrides={};
+ put("bodyup_overrides",overrides);
+ renderCalendar();renderTodayBanner();
+ showToast("Переносы сброшены");
+});
 function initScheduleSelects(){
  for(const code of ["A","B","C"]){
   const sel=document.getElementById("sched-"+code);
@@ -517,6 +532,65 @@ document.querySelectorAll("[data-schedule]").forEach(sel=>sel.addEventListener("
  renderCalendar();
 }));
 initScheduleSelects();
+
+const sheetBackdrop=document.getElementById("sheet-backdrop");
+const sheetEl=document.getElementById("sheet");
+function openSheet(html){
+ sheetEl.innerHTML=html;
+ sheetEl.hidden=false;sheetBackdrop.hidden=false;
+ requestAnimationFrame(()=>{sheetBackdrop.classList.add("show");sheetEl.classList.add("show")});
+}
+function closeSheet(){
+ sheetBackdrop.classList.remove("show");sheetEl.classList.remove("show");
+ setTimeout(()=>{sheetEl.hidden=true;sheetBackdrop.hidden=true;sheetEl.innerHTML=""},260);
+}
+sheetBackdrop.addEventListener("click",closeSheet);
+function formatDateLong(iso){const d=parseISODate(iso);return d?d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}):iso}
+function planLabel(plan){return plan?`Тренировка ${plan}`:"Нет тренировки"}
+function openDaySheet(iso){
+ const plan=planForDate(parseISODate(iso));
+ const hasOverride=Object.prototype.hasOwnProperty.call(overrides,iso);
+ const session=sessionOnDate(iso);
+ const actions=[];
+ if(plan)actions.push(`<button type="button" data-sheet-action="open">Открыть тренировку ${plan}</button>`);
+ if(plan)actions.push(`<button type="button" data-sheet-action="transfer">Перенести на другой день…</button>`);
+ if(plan)actions.push(`<button type="button" class="sheet-danger" data-sheet-action="remove">Убрать тренировку в этот день</button>`);
+ if(hasOverride)actions.push(`<button type="button" data-sheet-action="reset">Вернуть по расписанию</button>`);
+ actions.push(`<button type="button" class="sheet-close" data-sheet-action="cancel">Отмена</button>`);
+ openSheet(`<div class="sheet-handle"></div><h3 class="sheet-title" id="sheet-title">${escSvg(formatDateLong(iso))}</h3><p class="sheet-sub">${plan?escSvg(planLabel(plan)):session?"Тренировка выполнена":"Нет тренировки"}${hasOverride?" · перенос":""}</p><div class="sheet-actions">${actions.join("")}</div>`);
+ sheetEl.querySelectorAll("[data-sheet-action]").forEach(btn=>btn.addEventListener("click",()=>{
+  const action=btn.dataset.sheetAction;
+  if(action==="open"){closeSheet();document.getElementById("plan-select").value=plan;document.getElementById("session-date").value=iso;loadPlan(plan);document.getElementById("session-date").value=iso;page("workout")}
+  else if(action==="transfer"){openTransferSheet(iso,plan)}
+  else if(action==="remove"){overrides[iso]=null;put("bodyup_overrides",overrides);closeSheet();renderCalendar();renderTodayBanner();showToast("Тренировка убрана из этого дня")}
+  else if(action==="reset"){delete overrides[iso];put("bodyup_overrides",overrides);closeSheet();renderCalendar();renderTodayBanner();showToast("День возвращён к расписанию")}
+  else closeSheet();
+ }));
+}
+function openTransferSheet(srcIso,plan){
+ const todayDate=new Date();todayDate.setHours(0,0,0,0);
+ const days=[];
+ for(let i=0;i<21;i++){
+  const d=new Date(todayDate);d.setDate(d.getDate()+i);
+  const iso=isoDate(d);
+  if(iso===srcIso)continue;
+  const p=planForDate(d);
+  days.push({iso,d,p});
+ }
+ const grid=days.map(({iso,d,p})=>`<button type="button" class="sheet-date" data-transfer-to="${iso}"><b>${d.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short"})}</b><span class="sheet-date-plan ${p||'none'}">${p?`Тренировка ${p}`:"—"}</span></button>`).join("");
+ openSheet(`<div class="sheet-handle"></div><h3 class="sheet-title" id="sheet-title">Куда перенести тренировку ${plan}?</h3><p class="sheet-sub">Выбери день. На исходный день встанет «нет тренировки».</p><div class="sheet-date-grid">${grid}</div><div class="sheet-actions"><button type="button" class="sheet-close" data-sheet-action="cancel">Отмена</button></div>`);
+ sheetEl.querySelectorAll("[data-transfer-to]").forEach(btn=>btn.addEventListener("click",()=>{
+  const dst=btn.dataset.transferTo;
+  overrides[srcIso]=null;
+  overrides[dst]=plan;
+  put("bodyup_overrides",overrides);
+  closeSheet();
+  renderCalendar();renderTodayBanner();
+  showToast(`Тренировка ${plan} перенесена на ${dst}`);
+ }));
+ const cancel=sheetEl.querySelector('[data-sheet-action="cancel"]');
+ if(cancel)cancel.addEventListener("click",closeSheet);
+}
 
 function todayPlan(){
  return planForDate(new Date());
@@ -647,7 +721,7 @@ document.getElementById("save-profile").addEventListener("click",()=>{
 });
 
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"1.4",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"1.5",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,overrides,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
@@ -663,7 +737,8 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   measurements=Array.isArray(data.measurements)?data.measurements.filter(m=>m&&m.date).map(m=>({...m})):[];
   profile=data.profile&&typeof data.profile==="object"?{age:data.profile.age??"",height:data.profile.height??"",startWeight:data.profile.startWeight??""}:{age:"",height:"",startWeight:""};
   schedule=data.schedule&&typeof data.schedule==="object"?{A:data.schedule.A||"mon",B:data.schedule.B||"wed",C:data.schedule.C||"fri"}:{A:"mon",B:"wed",C:"fri"};
-  put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);
+  overrides=data.overrides&&typeof data.overrides==="object"?{...data.overrides}:{};
+  put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);
   ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("weight-stat").innerHTML=`${(weights.at(-1)?.weight!=null?Number(weights.at(-1).weight).toFixed(1):"75.0")} <small>кг</small>`;
