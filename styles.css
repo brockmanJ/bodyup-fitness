@@ -238,3 +238,13 @@ button,input,select{font-family:inherit}button{touch-action:manipulation}input,s
 .page-swipe-indicator{position:fixed;bottom:calc(80px + var(--safe-bottom));left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#0b100dcc;color:#d9e7d0;font-size:11px;font-weight:700;letter-spacing:.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;backdrop-filter:blur(8px)}
 .page-swipe-indicator.show{opacity:1}
 @media(min-width:801px){.page-swipe-indicator{display:none}}
+
+/* add/remove set controls */
+.exercise-head .exercise-controls{display:flex;align-items:center;gap:6px}
+.set-count-btn{border:1px solid #45563e;background:#1a2419;color:var(--lime);border-radius:8px;width:26px;height:26px;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.set-count-btn:hover{background:#263126}
+.set-count-btn.minus{border-color:#70403b;color:#ffaaa1;background:#2a1918}
+.set-count-btn.minus:hover{background:#3a211f}
+.set-count-btn:disabled{opacity:.35;cursor:not-allowed}
+.set-count-label{font-size:10px;color:var(--muted);margin-right:2px}
+@media(max-width:800px){.set-count-btn{width:28px;height:28px;font-size:17px}}
