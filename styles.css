@@ -202,3 +202,39 @@ button,input,select{font-family:inherit}button{touch-action:manipulation}input,s
 .sheet-date .sheet-date-plan.none{color:var(--muted)}
 .sheet-close{margin-top:12px}
 @media(max-width:800px){.sheet-date-grid{grid-template-columns:1fr 1fr}}
+
+/* two-stat layout and weight compare */
+.stats.stats-two{grid-template-columns:1.4fr 1fr}
+.stat-weight .weight-pair{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 3px}
+.stat-weight .weight-pair strong{margin:0}
+.stat-weight .weight-compare{display:grid;gap:2px}
+.stat-weight .weight-compare small{color:var(--muted);font-size:11px;line-height:1.3}
+.stat-weight .weight-delta{font-weight:800}
+.stat-weight .weight-delta.up{color:#ffaaa1}
+.stat-weight .weight-delta.down{color:var(--lime)}
+.stat-weight .weight-delta.flat{color:var(--muted)}
+@media(max-width:800px){.stats.stats-two{grid-template-columns:1fr 1fr}.stat-weight .weight-pair{gap:8px}.stat-weight .weight-compare small{font-size:10px}}
+
+/* warmup & cooldown */
+.warmup-panel,.cooldown-panel{padding:18px 20px;margin-top:14px}
+.warmup-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.warmup-head h3{margin:6px 0 0;font-size:17px}
+.warmup-head .secondary{padding:8px 12px;font-size:11px;min-height:36px}
+.warmup-note{margin:8px 0 12px;color:var(--muted);font-size:12px;line-height:1.5}
+.warmup-list{display:grid;gap:8px}
+.warmup-item{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:border-color .15s,background .15s}
+.warmup-item:hover{border-color:var(--lime)}
+.warmup-item input{width:19px;height:19px;accent-color:var(--lime);flex:0 0 19px}
+.warmup-item .warmup-text{display:grid;gap:3px;min-width:0}
+.warmup-item b{font-size:13px}
+.warmup-item small{color:var(--muted);font-size:11px;line-height:1.4}
+.warmup-item.done{opacity:.6}
+.warmup-item.done b{text-decoration:line-through}
+.warmup-panel.collapsed .warmup-list,.cooldown-panel.collapsed .warmup-list{display:none}
+.warmup-panel.collapsed .warmup-note,.cooldown-panel.collapsed .warmup-note{display:none}
+@media(max-width:800px){.warmup-panel,.cooldown-panel{padding:15px}.warmup-head h3{font-size:16px}}
+
+/* swipe hint */
+.page-swipe-indicator{position:fixed;bottom:calc(80px + var(--safe-bottom));left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#0b100dcc;color:#d9e7d0;font-size:11px;font-weight:700;letter-spacing:.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;backdrop-filter:blur(8px)}
+.page-swipe-indicator.show{opacity:1}
+@media(min-width:801px){.page-swipe-indicator{display:none}}
