@@ -54,10 +54,19 @@
       <section id="home" class="page active">
         <div class="welcome panel"><div><span class="eyebrow">ПЕРСОНАЛЬНЫЙ ПЛАН</span><h2>Становись сильнее<br>шаг за шагом.</h2><p>Приоритет — эстетичная мускулатура: плечи, грудь, спина, руки и пропорциональные ноги.</p><button class="primary" id="quick-start">Начать тренировку <span>→</span></button></div><div class="hero-symbol">BODYUP<span>+</span></div></div>
         <div id="today-banner" class="today-banner" hidden></div>
-        <div class="stats">
-          <article class="stat"><span>ТЕКУЩИЙ ВЕС</span><strong id="weight-stat">75.0 <small>кг</small></strong><small>Стартовый показатель</small></article>
+        <div class="stats stats-two">
+          <article class="stat stat-weight">
+            <span>ТЕКУЩИЙ ВЕС</span>
+            <div class="weight-pair">
+              <strong id="weight-stat">— <small>кг</small></strong>
+              <div class="weight-compare">
+                <small id="weight-start">Старт: —</small>
+                <small id="weight-delta" class="weight-delta"></small>
+              </div>
+            </div>
+            <small id="weight-note">Последняя запись из прогресса</small>
+          </article>
           <article class="stat"><span>ТРЕНИРОВОК</span><strong id="sessions-stat">0</strong><small>Сохранено в дневнике</small></article>
-          <article class="stat"><span>ОБОРУДОВАНИЕ</span><strong>16 <small>кг</small></strong><small>Максимум на одну гантель</small></article>
         </div>
         <div class="section-head"><div><span class="eyebrow">ТВОЯ НЕДЕЛЯ</span><h2>План тренировок</h2></div><span class="tag">3 раза в неделю</span></div>
         <div class="program-cards">
@@ -70,8 +79,24 @@
       </section>
       <section id="workout" class="page">
         <div class="workout-toolbar panel"><div><span class="eyebrow">ТРЕНИРОВОЧНЫЙ ДНЕВНИК</span><h2 id="workout-heading">Тренировка A · База и сила</h2></div><div class="toolbar-controls"><select id="plan-select"><option value="A">Тренировка A</option><option value="B">Тренировка B</option><option value="C">Тренировка C</option></select><input id="session-date" type="date"></div></div>
+        <div class="panel warmup-panel" id="warmup-panel">
+          <div class="warmup-head">
+            <div><span class="eyebrow">ПЕРЕД ТРЕНИРОВКОЙ</span><h3>Разминка · 5–7 минут</h3></div>
+            <button class="secondary" id="warmup-toggle" type="button">Свернуть</button>
+          </div>
+          <p class="warmup-note">Разогрей суставы и включи корпус перед первым рабочим подходом. Отмечай пункты по мере выполнения.</p>
+          <div id="warmup-list" class="warmup-list"></div>
+        </div>
         <section id="active-workout" class="active-workout panel" aria-live="polite"></section>
         <div id="exercise-list" class="exercise-list"></div>
+        <div class="panel cooldown-panel" id="cooldown-panel">
+          <div class="warmup-head">
+            <div><span class="eyebrow">ПОСЛЕ ТРЕНИРОВКИ</span><h3>Заминка · 3–5 минут</h3></div>
+            <button class="secondary" id="cooldown-toggle" type="button">Свернуть</button>
+          </div>
+          <p class="warmup-note">Спокойное растяжение и дыхание помогают перейти к восстановлению.</p>
+          <div id="cooldown-list" class="warmup-list"></div>
+        </div>
         <div class="session-note-row">
           <label for="session-note">Заметка к тренировке</label>
           <textarea id="session-note" rows="2" placeholder="Самочувствие, ощущения, что улучшить..."></textarea>
