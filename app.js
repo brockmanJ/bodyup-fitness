@@ -277,7 +277,6 @@ function renderActiveWorkout(){
   autosaveDraft();
   renderActiveWorkout();
   startTimer(timerDuration);
-  setTimeout(()=>{const n=findNextSet();if(n)n.card.scrollIntoView({behavior:"smooth",block:"center"})},60);
  });
  document.getElementById("jump-exercise").addEventListener("click",()=>next.card.scrollIntoView({behavior:"smooth",block:"center"}));
  document.getElementById("timer-toggle").addEventListener("click",()=>timerRunning?pauseTimer():resumeTimer());
