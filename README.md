@@ -69,3 +69,47 @@ BODYUP — это офлайн-приложение для ведения тре
 ---
 
 ## Структура проекта
+```
+
+bodyup/
+├── index.html            # Разметка приложения
+├── styles.css            # Стили (десктоп + iPhone)
+├── app.js                # Вся логика
+├── sw.js                 # Service Worker (офлайн-кэш)
+├── manifest.webmanifest  # PWA-манифест
+├── icons/
+│   ├── icon-192.png
+│   └── icon-512.png
+├── screenshots/
+│   ├── home.png
+│   ├── workout.png
+│   ├── calendar.png
+│   └── progress.png
+└── README.md
+
+```
+
+---
+
+## Установка
+
+### Как PWA на iPhone
+1. Открой приложение в **Safari**.
+2. Нажми **«Поделиться»** → **«На экран „Домой“»**.
+3. Запусти с иконки — приложение откроется в полноэкранном режиме и будет работать офлайн.
+
+### Локально
+```bash
+git clone https://github.com/your-username/bodyup.git
+cd bodyup
+# любой статический сервер, например:
+npx serve .
+# или
+python3 -m http.server 8080
+```
+
+Открой http://localhost:8080.
+
+Service Worker регистрируется только по http(s) — на file:// офлайн-режим не работает.
+
+---
