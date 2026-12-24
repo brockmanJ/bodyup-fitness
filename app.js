@@ -1,28 +1,34 @@
 const plans = {
- A:{name:"Грудь · спина · плечи · ноги",items:[
+ A:{name:"Грудь · спина · плечи · ноги · руки",items:[
  ["Жим гантелей лёжа","Грудь · трицепс","3 × 8–12",3,8,12],
- ["Тяга гантели одной рукой","Широчайшие · середина спины","3 × 10–15 на руку",3,10,15],
+ ["Тяга гантелей в наклоне двумя руками","Широчайшие · середина спины","3 × 10–15",3,10,15],
  ["Болгарские приседания","Квадрицепсы · ягодицы","3 × 8–12 на ногу",3,8,12],
+ ["Выпады назад","Квадрицепсы · ягодицы","2 × 10–12 на ногу",2,10,12],
  ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
- ["Сгибание гантелей на наклонной скамье","Бицепс","2 × 10–15",2,10,15],
+ ["Сгибание гантелей стоя","Бицепс","2 × 10–15",2,10,15],
+ ["Молотковые сгибания","Бицепс · плечевая мышца","2 × 10–15",2,10,15],
  ["Разгибание гантели из-за головы","Трицепс","2 × 10–15",2,10,15]
  ]},
- B:{name:"Верх груди · спина · задняя цепь",items:[
+ B:{name:"Верх груди · спина · задняя цепь · руки",items:[
  ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 8–12",3,8,12],
  ["Тяга гантелей с опорой грудью","Широчайшие · середина спины","3 × 10–15",3,10,15],
  ["Румынская тяга с гантелями","Задняя поверхность бедра · ягодицы","3 × 8–12",3,8,12],
  ["Выпады назад","Квадрицепсы · ягодицы","2 × 10–12 на ногу",2,10,12],
  ["Разведение гантелей в наклоне","Задняя дельта · верх спины","3 × 12–20",3,12,20],
- ["Молотковые сгибания","Бицепс · плечевая мышца","2 × 10–15",2,10,15],
- ["Французский жим гантелей лёжа","Трицепс","2 × 10–15",2,10,15]
+ ["Сгибание гантелей на наклонной скамье","Бицепс","2 × 10–15",2,10,15],
+ ["Французский жим гантелей лёжа","Трицепс","2 × 10–15",2,10,15],
+ ["Разгибание одной гантели в наклоне","Трицепс","2 × 10–15 на руку",2,10,15]
  ]},
- C:{name:"Грудь · ширина спины · плечи · ноги",items:[
+ C:{name:"Грудь · ширина спины · плечи · ноги · руки",items:[
  ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 10–12",3,10,12],
  ["Тяга гантели одной рукой","Широчайшие · середина спины","3 × 10–15 на руку",3,10,15],
+ ["Тяга гантелей в наклоне двумя руками","Широчайшие · середина спины","2 × 10–15",2,10,15],
  ["Приседания с гантелью","Квадрицепсы · ягодицы","3 × 10–15",3,10,15],
  ["Пуловер с гантелью","Широчайшие · грудные","2 × 10–15",2,10,15],
  ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
  ["Ягодичный мост с гантелью","Ягодицы","2 × 12–15",2,12,15],
+ ["Сгибание гантелей стоя","Бицепс","2 × 10–15",2,10,15],
+ ["Разгибание гантели из-за головы","Трицепс","2 × 10–15",2,10,15],
  ["Подъёмы на носки стоя с гантелями","Икры","3 × 12–20",3,12,20]
  ]}
 };
@@ -54,12 +60,30 @@ const warmupItems=[
  {key:"w4",title:"Планка 20–30 секунд",detail:"Ровная линия тела, корпус напряжён, не провисай в пояснице"},
  {key:"w5",title:"Лёгкие вращения локтями и кистями",detail:"10 вращений в каждую сторону, разогрей предплечья"}
 ];
-const cooldownItems=[
- {key:"c1",title:"Растяжка груди у стены",detail:"30 секунд на каждую сторону, дыши ровно"},
- {key:"c2",title:"Растяжка широчайших",detail:"Возьмись за опору, отведи таз назад, 30 секунд"},
- {key:"c3",title:"Растяжка квадрицепса стоя",detail:"30 секунд на каждую ногу, колени рядом"},
- {key:"c4",title:"Дыхание 4–6",detail:"4 секунды вдох, 6 секунд выдох, 6–8 циклов"}
-];
+const cooldownByPlan={
+ A:[
+  {key:"c1",title:"Растяжка груди у стены",detail:"30 секунд на каждую сторону, дыши ровно"},
+  {key:"c2",title:"Растяжка широчайших",detail:"Возьмись за опору, отведи таз назад, 30 секунд"},
+  {key:"c3",title:"Растяжка квадрицепса стоя",detail:"30 секунд на каждую ногу, колени рядом"},
+  {key:"c4",title:"Растяжка задней дельты",detail:"Рука поперёк груди, второй рукой прижми к себе, 30 секунд на сторону"},
+  {key:"c5",title:"Дыхание 4–6",detail:"4 секунды вдох, 6 секунд выдох, 6–8 циклов"}
+ ],
+ B:[
+  {key:"c1",title:"Растяжка верхней части груди",detail:"Рука на стене чуть выше плеча, корпус вперёд, 30 секунд на сторону"},
+  {key:"c2",title:"Растяжка широчайших",detail:"Возьмись за опору, отведи таз назад, 30 секунд"},
+  {key:"c3",title:"Растяжка задней поверхности бедра",detail:"Сидя или стоя, тянись к носку, 30 секунд на ногу"},
+  {key:"c4",title:"Растяжка трицепса",detail:"Локоть за голову, второй рукой тяни вниз, 30 секунд на сторону"},
+  {key:"c5",title:"Дыхание 4–6",detail:"4 секунды вдох, 6 секунд выдох, 6–8 циклов"}
+ ],
+ C:[
+  {key:"c1",title:"Растяжка груди у стены",detail:"30 секунд на каждую сторону, дыши ровно"},
+  {key:"c2",title:"Растяжка широчайших",detail:"Возьмись за опору, отведи таз назад, 30 секунд"},
+  {key:"c3",title:"Растяжка квадрицепса стоя",detail:"30 секунд на каждую ногу, колени рядом"},
+  {key:"c4",title:"Растяжка икр",detail:"Упрись руками в стену, одна нога сзади, 30 секунд на сторону"},
+  {key:"c5",title:"Растяжка бицепса",detail:"Рука на опоре, ладонь наружу, корпус отводим назад, 30 секунд на сторону"},
+  {key:"c6",title:"Дыхание 4–6",detail:"4 секунды вдох, 6 секунд выдох, 6–8 циклов"}
+ ]
+};
 let warmupDone=get("bodyup_warmup_done",{});
 let cooldownDone=get("bodyup_cooldown_done",{});
 let warmupCollapsed=get("bodyup_warmup_collapsed",false);
@@ -106,6 +130,7 @@ function loadPlan(code){
  if(noteEl){noteEl.value=draft?.note||"";noteEl.oninput=autosaveDraft;}
  document.querySelectorAll(".exercise input").forEach(inp=>{inp.addEventListener("input",autosaveDraft);inp.addEventListener("change",autosaveDraft)});
  renderActiveWorkout();
+ renderCooldown();
 }
 document.getElementById("plan-select").addEventListener("change",e=>loadPlan(e.target.value));
 document.getElementById("session-date").addEventListener("change",autosaveDraft);
@@ -130,7 +155,7 @@ function exerciseArt(name){
   {match:/жим гантелей лёжа|жим гантелей лежа/,id:'ZaDlbm8E8Tg',title:'Жим гантелей лёжа',source:'OPEX Fitness'},
   {match:/жим.*наклон/,id:'IP4oeKh1Sd4',title:'Жим гантелей на наклонной лавке',source:'Max Euceda'},
   {match:/тяга гантели одной рукой/,id:'ufhQhwyrx-4',title:'Тяга гантели одной рукой',source:'BarBend'},
-  {match:/тяга двух гантелей|тяга гантелей в наклоне/,id:'ufhQhwyrx-4',title:'Тяга гантелей в наклоне',source:'BarBend'},
+  {match:/тяга двух гантелей|тяга гантелей в наклоне|тяга гантелей с опорой/,id:'ufhQhwyrx-4',title:'Тяга гантелей в наклоне',source:'BarBend'},
   {match:/жим гантелей сидя/,id:'MqvN10OF5fo',title:'Жим гантелей над головой',source:'CrossFit'},
   {match:/развед.*сторон/,id:'zpUTA5i16kA',title:'Разведение гантелей в стороны',source:'Seth Feroce'},
   {match:/dead bug/,id:'bxn9FBrt4-A',title:'Dead Bug',source:'NASM'},
@@ -630,7 +655,12 @@ function renderCooldown(){
  const btn=document.getElementById("cooldown-toggle");
  if(panel)panel.classList.toggle("collapsed",cooldownCollapsed);
  if(btn)btn.textContent=cooldownCollapsed?"Развернуть":"Свернуть";
- list.innerHTML=cooldownItems.map(it=>`<label class="warmup-item ${cooldownDone[it.key]?"done":""}"><input type="checkbox" data-cooldown="${it.key}" ${cooldownDone[it.key]?"checked":""}><span class="warmup-text"><b>${escSvg(it.title)}</b><small>${escSvg(it.detail)}</small></span></label>`).join("");
+ const items=cooldownByPlan[currentPlan]||cooldownByPlan.A;
+ list.innerHTML=items.map(it=>{
+  const key=currentPlan+":"+it.key;
+  const done=!!cooldownDone[key];
+  return `<label class="warmup-item ${done?"done":""}"><input type="checkbox" data-cooldown="${key}" ${done?"checked":""}><span class="warmup-text"><b>${escSvg(it.title)}</b><small>${escSvg(it.detail)}</small></span></label>`;
+ }).join("");
  list.querySelectorAll("[data-cooldown]").forEach(inp=>inp.addEventListener("change",e=>{
   cooldownDone[e.target.dataset.cooldown]=e.target.checked;
   put("bodyup_cooldown_done",cooldownDone);
@@ -850,7 +880,7 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("plan-select").value=currentPlan;
   loadProfileInputs();initScheduleSelects();
-  renderHistory();renderProgress();renderCoach();renderCalendar();renderTodayBanner();loadPlan(currentPlan);
+  renderHistory();renderProgress();renderCoach();renderCalendar();renderTodayBanner();loadPlan(currentPlan);renderCooldown();
   renderWeightStat();
   status.textContent="Резервная копия успешно восстановлена на этом устройстве.";showToast("Данные восстановлены");
  }catch(err){status.textContent=err.message||"Не удалось прочитать файл резервной копии."}
