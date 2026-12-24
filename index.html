@@ -86,6 +86,9 @@
             <b id="cal-month">—</b>
             <button class="secondary calendar-nav" id="cal-next" type="button" aria-label="Следующий месяц">›</button>
           </div>
+          <div class="calendar-transfer-bar">
+            <button class="secondary" id="cal-transfer-reset" type="button">Сбросить переносы</button>
+          </div>
           <div class="calendar-weekdays" aria-hidden="true">
             <span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span>
           </div>
@@ -95,6 +98,7 @@
             <span><i class="dot done"></i>Выполнено</span>
             <span><i class="dot missed"></i>Пропущено</span>
             <span><i class="dot planned"></i>Предстоит</span>
+            <span><i class="dot transfer"></i>Перенос</span>
           </div>
         </div>
         <div class="panel calendar-schedule">
@@ -174,6 +178,8 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+  <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div>
   <script src="app.js"></script>
 </body>
 </html>
