@@ -334,7 +334,7 @@ document.getElementById("measurement-history").addEventListener("click",e=>{
 function renderProgress(){
  renderMeasurements();
  const sortedWeights=weights.slice().sort((a,b)=>a.date.localeCompare(b.date));
- document.getElementById("weight-history").innerHTML=sortedWeights.slice().reverse().map(w=>`<span class="weight-chip">${w.date}: <b>${Number(w.weight).toFixed(1)} кг</b></span>`).join('');
+ document.getElementById("weight-history").innerHTML=sortedWeights.slice().reverse().map(w=>`<span class="weight-chip">${w.date}: <b>${Number(w.weight).toFixed(1)} кг</b><button type="button" data-delete-weight="${escSvg(w.date)}" aria-label="Удалить запись веса за ${escSvg(w.date)}">✕</button></span>`).join('');
  document.getElementById("weight-chart").innerHTML=lineChart(sortedWeights.map(w=>({label:w.date,short:w.date.slice(5),value:Number(w.weight)})),{decimals:1,label:"Изменение веса тела"});
  const trend=sortedWeights.length>1?sortedWeights.at(-1).weight-sortedWeights[0].weight:0;document.getElementById("weight-trend").textContent=sortedWeights.length>1?`${trend>0?'+':''}${trend.toFixed(1)} кг`:"Старт";
  const vd=sessions.slice(0,8).reverse().map(s=>({label:`${s.date} · ${s.plan}`,short:s.date.slice(5),value:getSessionVolume(s)}));document.getElementById("volume-chart").innerHTML=barChart(vd);
