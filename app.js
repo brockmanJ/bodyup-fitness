@@ -43,6 +43,7 @@ let timerDuration=get("bodyup_timer_duration",90);
 let timerVoiceEnabled=get("bodyup_timer_voice",true), lastSpokenSecond=null;
 let schedule=get("bodyup_schedule",{A:"mon",B:"wed",C:"fri"});
 let overrides=get("bodyup_overrides",{});
+let setOverrides=get("bodyup_set_overrides",{});
 let calendarMonth=new Date();calendarMonth.setDate(1);
 const WEEKDAYS={mon:"ПН",tue:"ВТ",wed:"СР",thu:"ЧТ",fri:"ПТ",sat:"СБ",sun:"ВС"};
 const WEEKDAY_KEYS=["mon","tue","wed","thu","fri","sat","sun"];
@@ -117,13 +118,26 @@ function autosaveDraft(){
  const status=document.getElementById("save-status"); if(status)status.textContent="Черновик автоматически сохранён на этом устройстве.";
  updateWorkoutProgress();
 }
+function setOverrideKey(plan,exerciseName){return plan+":"+exerciseName}
+function getSetCount(plan,item){
+ const key=setOverrideKey(plan,item[0]);
+ const ov=setOverrides[key];
+ return Number.isInteger(ov)&&ov>=1&&ov<=10?ov:item[3];
+}
+function setSetCount(plan,item,count){
+ const key=setOverrideKey(plan,item[0]);
+ if(count===item[3])delete setOverrides[key];
+ else setOverrides[key]=count;
+ put("bodyup_set_overrides",setOverrides);
+}
 function loadPlan(code){
  currentPlan=code; const p=plans[code], draft=get(draftKey(),null);
  document.getElementById("workout-heading").textContent=`Тренировка ${code} · ${p.name}`;
  if(draft?.date)document.getElementById("session-date").value=draft.date;
  document.getElementById("exercise-list").innerHTML=p.items.map((e,i)=>{
   const saved=draft?.exercises?.find(x=>x.name===e[0])?.sets||[];
-  return `<article class="exercise" data-exercise="${i}"><div class="exercise-head"><h3>${i+1}. ${e[0]}</h3><span class="target">${e[3]} подхода</span></div><p>${e[1]} · цель ${e[2]}</p><div class="sets head"><span>№</span><span>Вес, кг</span><span>Повторы</span><span>✓</span></div>${Array.from({length:e[3]},(_,n)=>{const s=saved[n]||{};return `<div class="sets" data-set="${n}"><span class="set-no">${n+1}</span><input type="number" min="0" max="100" step="0.5" placeholder="—" aria-label="Вес, подход ${n+1}" value="${s.weight||""}"><input type="number" min="0" max="100" step="1" placeholder="${e[4]}–${e[5]}" aria-label="Повторы, подход ${n+1}" value="${s.reps||""}"><input class="check" type="checkbox" aria-label="Подход ${n+1} выполнен" ${s.done?"checked":""}></div>`}).join("")}</article>`;
+  const count=getSetCount(code,e);
+  return `<article class="exercise" data-exercise="${i}"><div class="exercise-head"><h3>${i+1}. ${e[0]}</h3><div class="exercise-controls"><span class="target">${count} ${count===1?"подход":"подхода"}</span><button type="button" class="set-count-btn minus" data-set-minus="${i}" aria-label="Убрать подход" ${count<=1?"disabled":""}>−</button><button type="button" class="set-count-btn" data-set-plus="${i}" aria-label="Добавить подход" ${count>=10?"disabled":""}>+</button></div></div><p>${e[1]} · цель ${e[2]}</p><div class="sets head"><span>№</span><span>Вес, кг</span><span>Повторы</span><span>✓</span></div>${Array.from({length:count},(_,n)=>{const s=saved[n]||{};return `<div class="sets" data-set="${n}"><span class="set-no">${n+1}</span><input type="number" min="0" max="100" step="0.5" placeholder="—" aria-label="Вес, подход ${n+1}" value="${s.weight||""}"><input type="number" min="0" max="100" step="1" placeholder="${e[4]}–${e[5]}" aria-label="Повторы, подход ${n+1}" value="${s.reps||""}"><input class="check" type="checkbox" aria-label="Подход ${n+1} выполнен" ${s.done?"checked":""}></div>`}).join("")}</article>`;
  }).join("");
  document.getElementById("session-date").value=draft?.date||today;
  const noteEl=document.getElementById("session-note");
@@ -134,6 +148,25 @@ function loadPlan(code){
 }
 document.getElementById("plan-select").addEventListener("change",e=>loadPlan(e.target.value));
 document.getElementById("session-date").addEventListener("change",autosaveDraft);
+document.getElementById("exercise-list").addEventListener("click",e=>{
+ const plus=e.target.closest("[data-set-plus]");
+ const minus=e.target.closest("[data-set-minus]");
+ if(!plus&&!minus)return;
+ const idx=Number((plus||minus).dataset[plus?"setPlus":"setMinus"]);
+ const item=plans[currentPlan].items[idx];
+ if(!item)return;
+ const cur=getSetCount(currentPlan,item);
+ let next=plus?cur+1:cur-1;
+ if(next<1)next=1;
+ if(next>10)next=10;
+ if(next===cur)return;
+ const draft=collectDraft();
+ if(plus&&next>cur){draft.exercises[idx].sets.push({weight:"",reps:"",done:false})}
+ else if(minus&&next<cur){draft.exercises[idx].sets=draft.exercises[idx].sets.slice(0,next)}
+ setSetCount(currentPlan,item,next);
+ put(draftKey(),draft);
+ loadPlan(currentPlan);
+});
 
 function findNextSet(){
  const cards=[...document.querySelectorAll(".exercise")];
@@ -230,7 +263,7 @@ function renderActiveWorkout(){
  activeWorkoutEl.innerHTML=`<div class="session-progress"><div><span class="eyebrow">ТВОЯ ТРЕНИРОВКА ${currentPlan}</span><b>${completed} <small>/ ${total} подходов</small></b></div><span class="progress-percent">${progress}%</span><div class="progress-track"><span style="width:${progress}%"></span></div></div>
  <div class="guided-exercise"><div class="guided-heading"><div><span class="eyebrow">УПРАЖНЕНИЕ ${next.exerciseIndex+1} ИЗ ${plans[currentPlan].items.length}</span><h3>${item[0]}</h3><p>${item[1]}</p></div><span class="exercise-count">${next.exerciseIndex+1}/${plans[currentPlan].items.length}</span></div>
  ${exerciseArt(item[0])}
- <div class="set-selector"><div><span class="eyebrow">ТЕКУЩИЙ ПОДХОД</span><b>Подход ${next.setIndex+1} <small>из ${item[3]}</small></b></div><div class="set-dots">${setDots}</div></div>
+ <div class="set-selector"><div><span class="eyebrow">ТЕКУЩИЙ ПОДХОД</span><b>Подход ${next.setIndex+1} <small>из ${rows.length}</small></b></div><div class="set-dots">${setDots}</div></div>
  <div class="target-line"><span>ЦЕЛЬ НА ПОДХОД</span><b>${item[4]}–${item[5]} ${/сек/.test(item[2])?'секунд':'повторений'}</b></div>
  <div class="guided-inputs"><label><span>ВЕС <small>КГ</small></span><div class="number-control"><button type="button" class="stepper" id="weight-minus" aria-label="Уменьшить вес">−</button><input id="active-weight" type="number" min="0" max="100" step="0.5" placeholder="0" value="${currentInputs[0].value||prevWeight}"><button type="button" class="stepper" id="weight-plus" aria-label="Увеличить вес">+</button></div></label><label><span>${/сек/.test(item[2])?'ВРЕМЯ':'ПОВТОРЕНИЯ'}</span><div class="number-control"><button type="button" class="stepper" id="reps-minus" aria-label="Уменьшить повторения">−</button><input id="active-reps" type="number" min="0" max="300" step="1" placeholder="${item[4]}" value="${currentInputs[1].value||prevReps}"><button type="button" class="stepper" id="reps-plus" aria-label="Увеличить повторения">+</button></div></label></div>
  <div class="guided-actions"><button class="primary complete-button" id="complete-set">Подход выполнен <span>✓</span></button><button class="secondary skip-button" id="jump-exercise">Список упражнений</button></div></div>
@@ -774,8 +807,9 @@ function daysAgo(date,days){const d=new Date(date);d.setDate(d.getDate()-days);d
 function latestExerciseLogs(name){
  return sessions.filter(s=>s.exercises.some(e=>e.name===name)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,2).map(s=>({session:s,exercise:s.exercises.find(e=>e.name===name)}));
 }
-function coachAdvice(item){
- const [name,muscle,range,sets,min,max]=item,logs=latestExerciseLogs(name);
+function coachAdvice(item,planCode){
+ const [name,muscle,range,defaultSets,min,max]=item,logs=latestExerciseLogs(name);
+ const sets=planCode?getSetCount(planCode,item):defaultSets;
  if(!logs.length)return {kind:"start",title:"Собери исходные данные",body:`В первой тренировке подбери вес, с которым выполняешь ${min}–${max} повторений технично и оставляешь 1–3 повтора в запасе.`};
  const last=logs[0], valid=last.exercise.sets.filter(s=>(s.done||Number(s.reps)>0)&&(Number(s.weight)>=0||Number(s.reps)>0));
  if(!valid.length)return {kind:"start",title:"Заполни дневник",body:"Сохрани вес и повторы хотя бы в одном рабочем подходе — тогда можно оценить прогресс."};
@@ -820,7 +854,7 @@ function renderCoach(){
  document.getElementById("next-plan").textContent=`${next} · ${plans[next].name}`;
  document.getElementById("next-plan-note").textContent=last?`После последней записи от ${last.date}.`:`Начни с тренировки ${next}.`;
  const cards=order.flatMap(code=>plans[code].items.map(item=>({code,item}))).map(({code,item})=>{
-  const a=coachAdvice(item),tone=a.kind==="up"?"coach-up":a.kind==="limit"?"coach-limit":a.kind==="hold"?"coach-hold":"coach-start";
+  const a=coachAdvice(item,code),tone=a.kind==="up"?"coach-up":a.kind==="limit"?"coach-limit":a.kind==="hold"?"coach-hold":"coach-start";
   return `<article class="recommendation ${tone}"><div class="recommendation-top"><span>${code} · ${escSvg(item[0])}</span><b>${a.kind==="up"?"ПРОГРЕСС":a.kind==="limit"?"ЛИМИТ ВЕСА":a.kind==="hold"?"ЗАКРЕПЛЕНИЕ":"СТАРТ"}</b></div><strong>${a.title}</strong><p>${a.body}</p></article>`;
  }).join("");
  document.getElementById("coach-recommendations").innerHTML=cards;
@@ -858,7 +892,7 @@ document.getElementById("save-profile").addEventListener("click",()=>{
 });
 
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"1.5",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,overrides,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"1.6",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,overrides,setOverrides,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
@@ -875,7 +909,8 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   profile=data.profile&&typeof data.profile==="object"?{age:data.profile.age??"",height:data.profile.height??"",startWeight:data.profile.startWeight??""}:{age:"",height:"",startWeight:""};
   schedule=data.schedule&&typeof data.schedule==="object"?{A:data.schedule.A||"mon",B:data.schedule.B||"wed",C:data.schedule.C||"fri"}:{A:"mon",B:"wed",C:"fri"};
   overrides=data.overrides&&typeof data.overrides==="object"?{...data.overrides}:{};
-  put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);
+  setOverrides=data.setOverrides&&typeof data.setOverrides==="object"?{...data.setOverrides}:{};
+  put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);put("bodyup_set_overrides",setOverrides);
   ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("plan-select").value=currentPlan;
