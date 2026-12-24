@@ -47,6 +47,23 @@ let historyFilter="all";
 let historyRange="all";
 let volumeRange="8";
 const activeWorkoutEl=document.getElementById("active-workout");
+const warmupItems=[
+ {key:"w1",title:"Круг руками и плечами",detail:"10–12 вращений в каждую сторону, медленно, без рывков"},
+ {key:"w2",title:"Наклоны корпуса и скручивания",detail:"8–10 плавных наклонов вперёд-назад и поворотов корпуса"},
+ {key:"w3",title:"Приседания без веса",detail:"10–12 медленных приседаний до комфортной глубины"},
+ {key:"w4",title:"Планка 20–30 секунд",detail:"Ровная линия тела, корпус напряжён, не провисай в пояснице"},
+ {key:"w5",title:"Лёгкие вращения локтями и кистями",detail:"10 вращений в каждую сторону, разогрей предплечья"}
+];
+const cooldownItems=[
+ {key:"c1",title:"Растяжка груди у стены",detail:"30 секунд на каждую сторону, дыши ровно"},
+ {key:"c2",title:"Растяжка широчайших",detail:"Возьмись за опору, отведи таз назад, 30 секунд"},
+ {key:"c3",title:"Растяжка квадрицепса стоя",detail:"30 секунд на каждую ногу, колени рядом"},
+ {key:"c4",title:"Дыхание 4–6",detail:"4 секунды вдох, 6 секунд выдох, 6–8 циклов"}
+];
+let warmupDone=get("bodyup_warmup_done",{});
+let cooldownDone=get("bodyup_cooldown_done",{});
+let warmupCollapsed=get("bodyup_warmup_collapsed",false);
+let cooldownCollapsed=get("bodyup_cooldown_collapsed",false);
 
 function showToast(msg){const t=document.getElementById("toast");if(!t)return;t.textContent=msg;t.classList.add("show");clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove("show"),2200)}
 
@@ -238,16 +255,16 @@ function speakTimerNumber(n){
  try{
   if(!("speechSynthesis" in window))return;
   const synth=window.speechSynthesis;
-  if(synth.speaking)return;
+  try{synth.cancel()}catch(e){}
   const u=new SpeechSynthesisUtterance(String(n));
-  u.lang="ru-RU";u.rate=1.15;u.pitch=1;u.volume=0.9;
+  u.lang="ru-RU";u.rate=0.95;u.pitch=1;u.volume=1;
   synth.speak(u);
  }catch(e){}
 }
 function tickTimer(){
  timerRemaining=Math.max(0,timerRemaining-1);
  renderTimer();
- if(timerRemaining>0&&timerRemaining<=3&&lastSpokenSecond!==timerRemaining){lastSpokenSecond=timerRemaining;speakTimerNumber(timerRemaining)}
+ if(timerRemaining>0&&timerRemaining<=3&&lastSpokenSecond!==timerRemaining){lastSpokenSecond=timerRemaining;setTimeout(()=>speakTimerNumber(timerRemaining),40)}
  if(timerRemaining===0){pauseTimer();playTimerChime();lastSpokenSecond=null}
 }
 function startTimer(seconds){pauseTimer();unlockTimerAudio();timerRemaining=seconds;timerRunning=true;lastSpokenSecond=null;renderTimer();timerInterval=setInterval(tickTimer,1000);const btn=document.getElementById("timer-toggle");if(btn)btn.textContent="Пауза"}
@@ -264,6 +281,9 @@ document.getElementById("save-session").addEventListener("click",()=>{
  document.getElementById("save-status").textContent="Тренировка сохранена в историю.";
  renderHistory(); renderCoach(); renderProgress(); renderCalendar(); renderTodayBanner();
  const noteEl=document.getElementById("session-note"); if(noteEl)noteEl.value="";
+ warmupDone={};cooldownDone={};
+ put("bodyup_warmup_done",warmupDone);put("bodyup_cooldown_done",cooldownDone);
+ renderWarmup();renderCooldown();
  showToast("Тренировка сохранена");
 });
 function renderHistory(){
@@ -395,6 +415,7 @@ function renderProgress(){
  const names=[...new Set(sessions.flatMap(s=>s.exercises.map(e=>e.name)))],sel=document.getElementById("strength-exercise"),prev=sel.value;sel.innerHTML=names.length?names.map(n=>`<option value="${escSvg(n)}">${escSvg(n)}</option>`).join(''):'<option value="">Нет данных</option>';if(names.includes(prev))sel.value=prev;
  const series=sel.value?getExerciseSeries(sel.value):[];document.getElementById("strength-chart").innerHTML=lineChart(series,{decimals:1,label:"Динамика оценки 1ПМ"});
  document.getElementById("strength-summary").textContent=series.length?`Последняя оценка 1ПМ: ${series.at(-1).value} кг. Всего точек: ${series.length}. Оценка по формуле Epley приблизительна и работает лучше всего при повторах до 10–12.`:"Запиши и сохрани подходы с весом и повторениями — здесь появится динамика.";
+ renderWeightStat();
 }
 document.getElementById("strength-exercise").addEventListener("change",renderProgress);
 document.getElementById("weight-history").addEventListener("click",e=>{
@@ -403,8 +424,6 @@ document.getElementById("weight-history").addEventListener("click",e=>{
  if(!confirm(`Удалить запись веса за ${date}?`))return;
  weights=weights.filter(w=>w.date!==date);
  put("bodyup_weights",weights);
- const last=weights.at(-1);
- document.getElementById("weight-stat").innerHTML=last?`${Number(last.weight).toFixed(1)} <small>кг</small>`:"— <small>кг</small>";
  renderProgress();renderCoach();showToast("Запись веса удалена");
 });
 
@@ -592,6 +611,94 @@ function openTransferSheet(srcIso,plan){
  if(cancel)cancel.addEventListener("click",closeSheet);
 }
 
+function renderWarmup(){
+ const list=document.getElementById("warmup-list");if(!list)return;
+ const panel=document.getElementById("warmup-panel");
+ const btn=document.getElementById("warmup-toggle");
+ if(panel)panel.classList.toggle("collapsed",warmupCollapsed);
+ if(btn)btn.textContent=warmupCollapsed?"Развернуть":"Свернуть";
+ list.innerHTML=warmupItems.map(it=>`<label class="warmup-item ${warmupDone[it.key]?"done":""}"><input type="checkbox" data-warmup="${it.key}" ${warmupDone[it.key]?"checked":""}><span class="warmup-text"><b>${escSvg(it.title)}</b><small>${escSvg(it.detail)}</small></span></label>`).join("");
+ list.querySelectorAll("[data-warmup]").forEach(inp=>inp.addEventListener("change",e=>{
+  warmupDone[e.target.dataset.warmup]=e.target.checked;
+  put("bodyup_warmup_done",warmupDone);
+  renderWarmup();
+ }));
+}
+function renderCooldown(){
+ const list=document.getElementById("cooldown-list");if(!list)return;
+ const panel=document.getElementById("cooldown-panel");
+ const btn=document.getElementById("cooldown-toggle");
+ if(panel)panel.classList.toggle("collapsed",cooldownCollapsed);
+ if(btn)btn.textContent=cooldownCollapsed?"Развернуть":"Свернуть";
+ list.innerHTML=cooldownItems.map(it=>`<label class="warmup-item ${cooldownDone[it.key]?"done":""}"><input type="checkbox" data-cooldown="${it.key}" ${cooldownDone[it.key]?"checked":""}><span class="warmup-text"><b>${escSvg(it.title)}</b><small>${escSvg(it.detail)}</small></span></label>`).join("");
+ list.querySelectorAll("[data-cooldown]").forEach(inp=>inp.addEventListener("change",e=>{
+  cooldownDone[e.target.dataset.cooldown]=e.target.checked;
+  put("bodyup_cooldown_done",cooldownDone);
+  renderCooldown();
+ }));
+}
+document.getElementById("warmup-toggle").addEventListener("click",()=>{warmupCollapsed=!warmupCollapsed;put("bodyup_warmup_collapsed",warmupCollapsed);renderWarmup()});
+document.getElementById("cooldown-toggle").addEventListener("click",()=>{cooldownCollapsed=!cooldownCollapsed;put("bodyup_cooldown_collapsed",cooldownCollapsed);renderCooldown()});
+
+const PAGES_ORDER=["home","workout","calendar","history","progress","coach","profile"];
+let touchStartX=null,touchStartY=null,touchStartTime=0;
+const swipeIndicator=document.createElement("div");
+swipeIndicator.className="page-swipe-indicator";
+document.body.appendChild(swipeIndicator);
+function currentPageName(){
+ const active=document.querySelector(".page.active");
+ return active?active.id:"home";
+}
+function showSwipeIndicator(text){
+ swipeIndicator.textContent=text;
+ swipeIndicator.classList.add("show");
+ clearTimeout(showSwipeIndicator._t);
+ showSwipeIndicator._t=setTimeout(()=>swipeIndicator.classList.remove("show"),900);
+}
+document.addEventListener("touchstart",e=>{
+ if(e.touches.length!==1)return;
+ const t=e.touches[0];
+ if(e.target.closest("input,textarea,select,button,.sheet,.sheet-backdrop")){touchStartX=null;return}
+ touchStartX=t.clientX;touchStartY=t.clientY;touchStartTime=Date.now();
+},{passive:true});
+document.addEventListener("touchend",e=>{
+ if(touchStartX===null)return;
+ const t=e.changedTouches[0];
+ const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY,dt=Date.now()-touchStartTime;
+ touchStartX=null;
+ if(dt>600)return;
+ if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
+ const current=currentPageName();
+ const idx=PAGES_ORDER.indexOf(current);
+ if(idx<0)return;
+ const nextIdx=dx<0?idx+1:idx-1;
+ if(nextIdx<0||nextIdx>=PAGES_ORDER.length)return;
+ page(PAGES_ORDER[nextIdx]);
+ showSwipeIndicator(titles[PAGES_ORDER[nextIdx]]);
+},{passive:true});
+
+function renderWeightStat(){
+ const statEl=document.getElementById("weight-stat");
+ const startEl=document.getElementById("weight-start");
+ const deltaEl=document.getElementById("weight-delta");
+ const noteEl=document.getElementById("weight-note");
+ if(!statEl)return;
+ const sorted=weights.slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const current=sorted.at(-1);
+ const startVal=Number(profile.startWeight)||0;
+ const currentVal=current?Number(current.weight):0;
+ statEl.innerHTML=current?`${currentVal.toFixed(1)} <small>кг</small>`:"— <small>кг</small>";
+ if(startEl)startEl.textContent=startVal?`Старт: ${startVal.toFixed(1)} кг`:"Старт: —";
+ if(deltaEl){
+  if(startVal&&currentVal){
+   const d=currentVal-startVal;
+   deltaEl.textContent=`${d>0?"+":""}${d.toFixed(1)} кг`;
+   deltaEl.className="weight-delta "+(d>0.05?"up":d<-0.05?"down":"flat");
+  }else{deltaEl.textContent="";deltaEl.className="weight-delta"}
+ }
+ if(noteEl)noteEl.textContent=current?`Последняя запись: ${current.date}`:"Добавь вес в разделе «Прогресс»";
+}
+
 function todayPlan(){
  return planForDate(new Date());
 }
@@ -692,7 +799,7 @@ function renderCoach(){
 
 document.getElementById("add-weight").addEventListener("click",()=>{
  const v=Number(document.getElementById("body-weight").value);if(v<30||v>300)return;
- weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("weight-stat").innerHTML=`${v.toFixed(1)} <small>кг</small>`;document.getElementById("body-weight").value="";renderProgress();showToast("Вес записан");
+ weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("body-weight").value="";renderProgress();showToast("Вес записан");
 });
 function loadProfileInputs(){
  document.getElementById("profile-age").value=profile.age??"";
@@ -715,9 +822,9 @@ document.getElementById("save-profile").addEventListener("click",()=>{
  if(profile.startWeight&&weights.length===0){
   weights.push({date:today,weight:Number(profile.startWeight)});
   put("bodyup_weights",weights);
-  document.getElementById("weight-stat").innerHTML=`${Number(profile.startWeight).toFixed(1)} <small>кг</small>`;
   renderProgress();
  }
+ renderWeightStat();
 });
 
 document.getElementById("export-data").addEventListener("click",()=>{
@@ -741,17 +848,17 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);
   ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
   document.getElementById("sessions-stat").textContent=sessions.length;
-  document.getElementById("weight-stat").innerHTML=`${(weights.at(-1)?.weight!=null?Number(weights.at(-1).weight).toFixed(1):"75.0")} <small>кг</small>`;
   document.getElementById("plan-select").value=currentPlan;
   loadProfileInputs();initScheduleSelects();
   renderHistory();renderProgress();renderCoach();renderCalendar();renderTodayBanner();loadPlan(currentPlan);
+  renderWeightStat();
   status.textContent="Резервная копия успешно восстановлена на этом устройстве.";showToast("Данные восстановлены");
  }catch(err){status.textContent=err.message||"Не удалось прочитать файл резервной копии."}
  finally{e.target.value=""}
 });
 
 document.getElementById("sessions-stat").textContent=sessions.length;
-document.getElementById("weight-stat").innerHTML=`${(weights.at(-1)?.weight!=null?Number(weights.at(-1).weight).toFixed(1):"75.0")} <small>кг</small>`;
+renderWeightStat();
 loadProfileInputs();
-loadPlan("A");renderHistory();renderCoach();renderCalendar();renderTodayBanner();
+loadPlan("A");renderHistory();renderCoach();renderCalendar();renderTodayBanner();renderWarmup();renderCooldown();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
