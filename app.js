@@ -344,6 +344,16 @@ function renderProgress(){
  document.getElementById("strength-summary").textContent=series.length?`Последняя оценка 1ПМ: ${series.at(-1).value} кг. Всего точек: ${series.length}. Оценка по формуле Epley приблизительна и работает лучше всего при повторах до 10–12.`:"Запиши и сохрани подходы с весом и повторениями — здесь появится динамика.";
 }
 document.getElementById("strength-exercise").addEventListener("change",renderProgress);
+document.getElementById("weight-history").addEventListener("click",e=>{
+ const button=e.target.closest("[data-delete-weight]");if(!button)return;
+ const date=button.dataset.deleteWeight;
+ if(!confirm(`Удалить запись веса за ${date}?`))return;
+ weights=weights.filter(w=>w.date!==date);
+ put("bodyup_weights",weights);
+ const last=weights.at(-1);
+ document.getElementById("weight-stat").innerHTML=last?`${Number(last.weight).toFixed(1)} <small>кг</small>`:"— <small>кг</small>";
+ renderProgress();renderCoach();showToast("Запись веса удалена");
+});
 
 function parseISODate(value){const [y,m,d]=String(value||"").split("-").map(Number);return y&&m&&d?new Date(y,m-1,d):null}
 function daysAgo(date,days){const d=new Date(date);d.setDate(d.getDate()-days);d.setHours(0,0,0,0);return d}
