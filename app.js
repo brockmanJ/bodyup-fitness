@@ -3,17 +3,17 @@ const plans = {
  ["Жим гантелей лёжа","Грудь · трицепс","3 × 8–12",3,8,12],
  ["Тяга гантелей в наклоне двумя руками","Широчайшие · середина спины","3 × 10–15",3,10,15],
  ["Болгарские приседания","Квадрицепсы · ягодицы","3 × 8–12 на ногу",3,8,12],
- ["Выпады назад","Квадрицепсы · ягодицы","2 × 10–12 на ногу",2,10,12],
  ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
  ["Сгибание гантелей стоя","Бицепс","2 × 10–15",2,10,15],
  ["Молотковые сгибания","Бицепс · плечевая мышца","2 × 10–15",2,10,15],
  ["Разгибание гантели из-за головы","Трицепс","2 × 10–15",2,10,15]
  ]},
- B:{name:"Верх груди · спина · задняя цепь · руки",items:[
+ B:{name:"Верх груди · спина · задняя цепь · плечи · руки",items:[
  ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 8–12",3,8,12],
  ["Тяга гантелей с опорой грудью","Широчайшие · середина спины","3 × 10–15",3,10,15],
  ["Румынская тяга с гантелями","Задняя поверхность бедра · ягодицы","3 × 8–12",3,8,12],
  ["Выпады назад","Квадрицепсы · ягодицы","2 × 10–12 на ногу",2,10,12],
+ ["Жим гантелей сидя","Плечи · трицепс","3 × 8–12",3,8,12],
  ["Разведение гантелей в наклоне","Задняя дельта · верх спины","3 × 12–20",3,12,20],
  ["Сгибание гантелей на наклонной скамье","Бицепс","2 × 10–15",2,10,15],
  ["Французский жим гантелей лёжа","Трицепс","2 × 10–15",2,10,15],
@@ -22,8 +22,7 @@ const plans = {
  C:{name:"Грудь · ширина спины · плечи · ноги · руки",items:[
  ["Жим гантелей на наклонной лавке","Верх груди · трицепс","3 × 10–12",3,10,12],
  ["Тяга гантели одной рукой","Широчайшие · середина спины","3 × 10–15 на руку",3,10,15],
- ["Тяга гантелей в наклоне двумя руками","Широчайшие · середина спины","2 × 10–15",2,10,15],
- ["Приседания с гантелью","Квадрицепсы · ягодицы","3 × 10–15",3,10,15],
+ ["Гоблет-приседание","Квадрицепсы · ягодицы","3 × 10–15",3,10,15],
  ["Пуловер с гантелью","Широчайшие · грудные","2 × 10–15",2,10,15],
  ["Разведение гантелей в стороны","Средняя дельта · ширина плеч","3 × 12–20",3,12,20],
  ["Ягодичный мост с гантелью","Ягодицы","2 × 12–15",2,12,15],
@@ -50,6 +49,7 @@ const WEEKDAY_KEYS=["mon","tue","wed","thu","fri","sat","sun"];
 const today=isoDate(new Date());
 document.getElementById("today").textContent=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",weekday:"long"});
 document.getElementById("session-date").value=today;
+document.getElementById("session-date").max=today;
 let historyFilter="all";
 let historyRange="all";
 let volumeRange="8";
@@ -147,7 +147,10 @@ function loadPlan(code){
  renderCooldown();
 }
 document.getElementById("plan-select").addEventListener("change",e=>loadPlan(e.target.value));
-document.getElementById("session-date").addEventListener("change",autosaveDraft);
+document.getElementById("session-date").addEventListener("change",e=>{
+ if(e.target.value>today){e.target.value=today;showToast("Будущая дата недоступна")}
+ autosaveDraft();
+});
 document.getElementById("exercise-list").addEventListener("click",e=>{
  const plus=e.target.closest("[data-set-plus]");
  const minus=e.target.closest("[data-set-minus]");
@@ -182,47 +185,36 @@ function getSuggestedWeight(exerciseName){
  const sets=logs[0].exercise.sets.filter(x=>x.done&&Number(x.weight)>0);
  return sets.length?String(Math.max(...sets.map(x=>Number(x.weight)))):"";
 }
+const exerciseVideos = {
+ "Жим гантелей лёжа": "gifs/dumbbell-bench-press-540.mp4",
+ "Жим гантелей на наклонной лавке": "gifs/incline-dumbbell-press-540.mp4",
+ "Жим гантелей сидя": "gifs/seated-dumbbell-shoulder-press-540.mp4",
+ "Разведение гантелей в стороны": "gifs/dumbbell-lateral-raise-540.mp4",
+ "Болгарские приседания": "gifs/dumbbell-bulgarian-split-squat-540.mp4",
+ "Выпады назад": "gifs/dumbbell-forward-lunge-540.mp4",
+ "Тяга гантели одной рукой": "gifs/one-arm-dumbbell-row-540.mp4",
+ "Тяга гантелей в наклоне двумя руками": "gifs/bent-over-dumbbell-row-540.mp4",
+ "Тяга гантелей с опорой грудью": "gifs/chest-supported-dumbbell-row-540.mp4",
+ "Сгибание гантелей стоя": "gifs/dumbbell-biceps-curl-540.mp4",
+ "Сгибание гантелей на наклонной скамье": "gifs/incline-dumbbell-curl-540.mp4",
+ "Молотковые сгибания": "gifs/hammer-curl-540.mp4",
+ "Разгибание гантели из-за головы": "gifs/standing-dumbbell-triceps-extension-540.mp4",
+ "Французский жим гантелей лёжа": "gifs/lying-dumbbell-triceps-extension-540.mp4",
+ "Разгибание одной гантели в наклоне": "gifs/dumbbell-triceps-kickback-540.mp4",
+ "Румынская тяга с гантелями": "gifs/dumbbell-stiff-leg-deadlift-540.mp4",
+ "Гоблет-приседание": "gifs/goblet-squat-540.mp4",
+ "Пуловер с гантелью": "gifs/dumbbell-pullover-540.mp4",
+ "Ягодичный мост с гантелью": "gifs/glute-bridge-540.mp4",
+ "Разведение гантелей в наклоне": "gifs/bent-over-dumbbell-reverse-fly-540.mp4",
+ "Подъёмы на носки стоя с гантелями": "gifs/standing-dumbbell-calf-raise-540.mp4"
+};
 function exerciseArt(name){
- const lower=name.toLowerCase();
- const videos=[
-  {match:/жим гантелей лёжа|жим гантелей лежа/,id:'ZaDlbm8E8Tg',title:'Жим гантелей лёжа',source:'OPEX Fitness'},
-  {match:/жим.*наклон/,id:'IP4oeKh1Sd4',title:'Жим гантелей на наклонной лавке',source:'Max Euceda'},
-  {match:/тяга гантели одной рукой/,id:'ufhQhwyrx-4',title:'Тяга гантели одной рукой',source:'BarBend'},
-  {match:/тяга двух гантелей|тяга гантелей в наклоне|тяга гантелей с опорой/,id:'ufhQhwyrx-4',title:'Тяга гантелей в наклоне',source:'BarBend'},
-  {match:/жим гантелей сидя/,id:'MqvN10OF5fo',title:'Жим гантелей над головой',source:'CrossFit'},
-  {match:/развед.*сторон/,id:'zpUTA5i16kA',title:'Разведение гантелей в стороны',source:'Seth Feroce'},
-  {match:/dead bug/,id:'bxn9FBrt4-A',title:'Dead Bug',source:'NASM'},
-  {match:/разгибан/,id:'T1EO7u2n7WU',title:'Разгибание гантели из-за головы',source:'FITTR'},
-  {match:/румынская/,id:'aa57T45iFSE',title:'Румынская тяга с гантелями',source:'NASM'},
-  {match:/болгарские/,id:'bE1lKvBmlnQ',title:'Болгарские приседания с гантелями',source:'Torokhtiy Weightlifting'},
-  {match:/выпад/,id:'b_e7Hr8JpAU',title:'Выпады назад',source:'BarBend'},
-  {match:/планка/,id:'kSNboUqHmhU',title:'Планка',source:'UPEI Staff Get Active'},
-  {match:/приседания с гантелью/,id:'LZ04CPXKTko',title:'Приседания с гантелью',source:'Torokhtiy Weightlifting'},
-  {match:/развед.*наклон/,id:'zlfisQZSxU0',title:'Разведение гантелей в наклоне',source:'BarBend'}
- ];
- const item=videos.find(v=>v.match.test(lower));
- let movement='ТЕХНИКА УПРАЖНЕНИЯ',tip='Выполняй движение плавно и контролируй возврат в исходное положение.';
- if(/жим гантелей лёжа|жим гантелей лежа/.test(lower)){movement='ЖИМ ЛЁЖА';tip='Опускай гантели к уровню груди, локти держи под контролем.'}
- else if(/жим.*наклон/.test(lower)){movement='ЖИМ НА НАКЛОННОЙ';tip='Сохраняй контакт спины с лавкой, не своди гантели ударом.'}
- else if(/тяга/.test(lower)){movement='ТЯГА ГАНТЕЛЕЙ';tip='Веди локти назад, не округляй спину и не разворачивай корпус.'}
- else if(/болгарские|присед|выпад/.test(lower)){movement='РАБОТА НОГ';tip='Держи стопу устойчиво, колено направляй по линии носка.'}
- else if(/румынская/.test(lower)){movement='РУМЫНСКАЯ ТЯГА';tip='Отводи таз назад, сохраняя нейтральное положение спины.'}
- else if(/мост/.test(lower)){movement='ЯГОДИЧНЫЙ МОСТ';tip='Поднимай таз за счёт ягодиц, не переразгибай поясницу.'}
- else if(/жим гантелей сидя/.test(lower)){movement='ЖИМ НАД ГОЛОВОЙ';tip='Не прогибай поясницу, выжимай гантели по контролируемой траектории.'}
- else if(/развед.*сторон/.test(lower)){movement='РАЗВЕДЕНИЕ В СТОРОНЫ';tip='Поднимай локти примерно до уровня плеч, не раскачивай корпус.'}
- else if(/развед.*наклон/.test(lower)){movement='ЗАДНЯЯ ДЕЛЬТА';tip='Наклони корпус и разводи руки в стороны без рывков.'}
- else if(/планка/.test(lower)){movement='ПЛАНКА';tip='Удерживай прямую линию тела и не провисай в пояснице.'}
- else if(/dead bug/.test(lower)){movement='DEAD BUG';tip='Опускай противоположные руку и ногу, удерживая поясницу прижатой.'}
- else if(/сгибан/.test(lower)){movement='СГИБАНИЕ РУК';tip='Держи локти у корпуса и не помогай себе раскачиванием.'}
- else if(/разгибан|французский жим/.test(lower)){movement='РАЗГИБАНИЕ НА ТРИЦЕПС';tip='Сохраняй плечи и локти стабильными, не разводи локти широко.'}
- else if(/молотков/.test(lower)){movement='МОЛОТКОВЫЕ СГИБАНИЯ';tip='Держи ладони обращёнными друг к другу, не раскачивай корпус.'}
- else if(/сгибание гантелей на наклонной/.test(lower)){movement='СГИБАНИЕ НА БИЦЕПС';tip='Прижми спину к наклонной скамье и не уводи локти вперёд.'}
- else if(/пуловер/.test(lower)){movement='ПУЛОВЕР';tip='Слегка согни локти, опускай гантель за голову только в комфортной амплитуде.'}
- else if(/подъёмы на носки|подъемы на носки/.test(lower)){movement='ПОДЪЁМЫ НА НОСКИ';tip='Опускай пятки подконтрольно и поднимайся высоко без пружинящих рывков.'}
- else if(/с опорой грудью/.test(lower)){movement='ТЯГА С ОПОРОЙ ГРУДЬЮ';tip='Упрись грудью в наклонную скамью, тяни локти назад и не отрывай корпус.'}
+ const video=exerciseVideos[name];
+ if(video){
+  return `<section class="exercise-demo" aria-label="Техника: ${name}"><div class="demo-video"><video class="demo-video-frame" src="${video}" autoplay loop muted playsinline></video><div class="demo-corner"><span class="demo-live-dot"></span> ТЕХНИКА</div></div><p class="demo-note">Короткая 3D-анимация техники. Остальные функции BODYUP работают офлайн.</p></section>`;
+ }
  const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' dumbbell exercise proper form demonstration');
- const media=item?`<iframe class="demo-video-frame" src="https://www.youtube-nocookie.com/embed/${item.id}?autoplay=1&mute=1&loop=1&playlist=${item.id}&controls=1&playsinline=1&rel=0" title="${item.title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`:`<div class="demo-video-missing"><div class="demo-play">▶</div><b>Видеодемонстрация</b><span>Открой подборку роликов для этого упражнения</span><a href="${searchUrl}" target="_blank" rel="noopener">Смотреть видео <span>↗</span></a></div>`;
- return `<section class="exercise-demo" aria-label="Демонстрация: ${name}"><div class="demo-video">${media}<div class="demo-corner"><span class="demo-live-dot"></span> ${item?'ВИДЕОУРОК':'БИБЛИОТЕКА УПРАЖНЕНИЙ'}</div></div><div class="demo-caption"><div><span class="demo-kicker">${item?`ИСТОЧНИК · ${item.source.toUpperCase()}`:'ТЕХНИКА ВЫПОЛНЕНИЯ'}</span><b>${movement}</b><small>${tip}</small></div><a href="${searchUrl}" target="_blank" rel="noopener" aria-label="Найти видео упражнения">↗</a></div><p class="demo-note">Видео загружается из интернета. Остальные функции BODYUP продолжают работать офлайн.</p></section>`;
+ return `<section class="exercise-demo" aria-label="Демонстрация: ${name}"><div class="demo-video"><div class="demo-video-missing"><div class="demo-play">▶</div><b>Видеодемонстрация</b><span>Открой подборку роликов для этого упражнения</span><a href="${searchUrl}" target="_blank" rel="noopener">Смотреть видео <span>↗</span></a></div><div class="demo-corner"><span class="demo-live-dot"></span> БИБЛИОТЕКА УПРАЖНЕНИЙ</div></div><p class="demo-note">Видео загружается из интернета. Остальные функции BODYUP продолжают работать офлайн.</p></section>`;
 }
 function updateWorkoutProgress(){
  if(!activeWorkoutEl)return;
@@ -331,6 +323,13 @@ function resumeTimer(){unlockTimerAudio();if(timerRemaining<=0){startTimer(timer
 document.getElementById("save-session").addEventListener("click",()=>{
  const draft=collectDraft(), exercises=draft.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.weight||s.reps||s.done)})).filter(e=>e.sets.length);
  if(!exercises.length){document.getElementById("save-status").textContent="Заполни хотя бы один подход перед сохранением.";return}
+ if(draft.date>today){document.getElementById("save-status").textContent="Нельзя сохранить тренировку будущей датой.";showToast("Будущая дата недоступна");return}
+ const plannedOnDate=planForDate(parseISODate(draft.date));
+ if(!plannedOnDate){
+  if(!confirm(`На ${draft.date} тренировка по календарю не запланирована. Всё равно сохранить тренировку ${currentPlan} на эту дату?`))return;
+ }else if(plannedOnDate!==currentPlan){
+  if(!confirm(`На ${draft.date} по календарю запланирована тренировка ${plannedOnDate}, а ты сохраняешь ${currentPlan}. Всё равно сохранить?`))return;
+ }
  sessions.unshift({date:draft.date,plan:currentPlan,name:plans[currentPlan].name,exercises,note:(draft.note||"").trim()});
  put("bodyup_sessions",sessions);localStorage.removeItem(draftKey());
  pauseTimer();timerRemaining=0;
@@ -560,13 +559,14 @@ function renderCalendar(){
   const isPast=iso<todayIso,isToday=iso===todayIso;
   let cls="cal-day";
   if(isToday)cls+=" today";
-  if(session&&plan){cls+=" done";done++;planned++}
+  const shownPlan=session?session.plan:plan;
+  if(session){cls+=" done";done++;if(plan)planned++}
   else if(plan&&isPast){cls+=" missed";missed++;planned++}
   else if(plan){cls+=" planned";planned++}
   const hasOverride=Object.prototype.hasOwnProperty.call(overrides,iso);
-  const planBadge=plan?`<span class="cal-plan ${plan}">${plan}</span>`:"";
+  const planBadge=shownPlan?`<span class="cal-plan ${shownPlan}">${shownPlan}</span>`:"";
   const transferBadge=hasOverride?`<span class="cal-transfer-badge">перенос</span>`:"";
-  return `<button type="button" class="${cls}" data-cal-date="${iso}" data-cal-plan="${plan||""}" aria-label="${dateObj.getDate()} ${dateObj.toLocaleDateString("ru-RU",{month:"long"})}${plan?", тренировка "+plan:""}"><span class="cal-num">${dateObj.getDate()}</span>${planBadge}${transferBadge}<span class="cal-more" data-cal-more="${iso}" role="button" aria-label="Действия с днём ${iso}">⋯</span></button>`;
+  return `<button type="button" class="${cls}" data-cal-date="${iso}" data-cal-plan="${shownPlan||""}" aria-label="${dateObj.getDate()} ${dateObj.toLocaleDateString("ru-RU",{month:"long"})}${shownPlan?", тренировка "+shownPlan:""}"><span class="cal-num">${dateObj.getDate()}</span>${planBadge}${transferBadge}<span class="cal-more" data-cal-more="${iso}" role="button" aria-label="Действия с днём ${iso}">⋯</span></button>`;
  }).join("");
  const pct=planned?Math.round(done/planned*100):0;
  document.getElementById("calendar-stats").innerHTML=`<div class="cal-stat"><span>ВЫПОЛНЕНО</span><strong>${done}</strong></div><div class="cal-stat"><span>ЗАПЛАНИРОВАНО</span><strong>${planned}</strong></div><div class="cal-stat"><span>ПРОПУЩЕНО</span><strong>${missed}</strong></div><div class="cal-stat"><span>ПЛАН, %</span><strong>${pct}%</strong></div>`;
@@ -577,6 +577,7 @@ document.getElementById("calendar-grid").addEventListener("click",e=>{
  const btn=e.target.closest("[data-cal-date]");if(!btn)return;
  const date=btn.dataset.calDate,plan=btn.dataset.calPlan;
  if(!plan)return;
+ if(date>today){showToast("Будущую дату нельзя открыть для тренировки");return}
  document.getElementById("plan-select").value=plan;
  document.getElementById("session-date").value=date;
  loadPlan(plan);
@@ -636,7 +637,7 @@ function openDaySheet(iso){
  openSheet(`<div class="sheet-handle"></div><h3 class="sheet-title" id="sheet-title">${escSvg(formatDateLong(iso))}</h3><p class="sheet-sub">${plan?escSvg(planLabel(plan)):session?"Тренировка выполнена":"Нет тренировки"}${hasOverride?" · перенос":""}</p><div class="sheet-actions">${actions.join("")}</div>`);
  sheetEl.querySelectorAll("[data-sheet-action]").forEach(btn=>btn.addEventListener("click",()=>{
   const action=btn.dataset.sheetAction;
-  if(action==="open"){closeSheet();document.getElementById("plan-select").value=plan;document.getElementById("session-date").value=iso;loadPlan(plan);document.getElementById("session-date").value=iso;page("workout")}
+  if(action==="open"){if(iso>today){showToast("Будущую дату нельзя открыть для тренировки");closeSheet();return}closeSheet();document.getElementById("plan-select").value=plan;document.getElementById("session-date").value=iso;loadPlan(plan);document.getElementById("session-date").value=iso;page("workout")}
   else if(action==="transfer"){openTransferSheet(iso,plan)}
   else if(action==="remove"){overrides[iso]=null;put("bodyup_overrides",overrides);closeSheet();renderCalendar();renderTodayBanner();showToast("Тренировка убрана из этого дня")}
   else if(action==="reset"){delete overrides[iso];put("bodyup_overrides",overrides);closeSheet();renderCalendar();renderTodayBanner();showToast("День возвращён к расписанию")}
