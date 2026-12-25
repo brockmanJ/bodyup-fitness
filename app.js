@@ -909,25 +909,59 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   const data=JSON.parse(await file.text());
   if(!["BODYUP","IRON"].includes(data.app)||!Array.isArray(data.sessions)||!Array.isArray(data.weights))throw new Error("Файл не похож на резервную копию BODYUP.");
   if(!confirm(`Заменить текущие данные? В копии: ${data.sessions.length} тренировок, ${data.weights.length} записей веса и ${(data.measurements||[]).length} записей замеров тела.`))return;
-  sessions=data.sessions;
-  weights=data.weights.map(w=>({date:String(w.date||""),weight:Number(w.weight)})).filter(w=>w.date&&Number.isFinite(w.weight));
-  measurements=Array.isArray(data.measurements)?data.measurements.filter(m=>m&&m.date).map(m=>({...m})):[];
-  profile=data.profile&&typeof data.profile==="object"?{age:data.profile.age??"",height:data.profile.height??"",startWeight:data.profile.startWeight??""}:{age:"",height:"",startWeight:""};
-  schedule=data.schedule&&typeof data.schedule==="object"?{A:data.schedule.A||"mon",B:data.schedule.B||"wed",C:data.schedule.C||"fri"}:{A:"mon",B:"wed",C:"fri"};
-  overrides=data.overrides&&typeof data.overrides==="object"?{...data.overrides}:{};
-  setOverrides=data.setOverrides&&typeof data.setOverrides==="object"?{...data.setOverrides}:{};
+  const nextSessions=data.sessions;
+  const nextWeights=data.weights.map(w=>({date:String(w.date||""),weight:Number(w.weight)})).filter(w=>w.date&&Number.isFinite(w.weight));
+  const nextMeasurements=Array.isArray(data.measurements)?data.measurements.filter(m=>m&&m.date).map(m=>({...m})):[];
+  const nextProfile=data.profile&&typeof data.profile==="object"?{age:data.profile.age??"",height:data.profile.height??"",startWeight:data.profile.startWeight??""}:{age:"",height:"",startWeight:""};
+  const nextSchedule=data.schedule&&typeof data.schedule==="object"?{A:data.schedule.A||"mon",B:data.schedule.B||"wed",C:data.schedule.C||"fri"}:{A:"mon",B:"wed",C:"fri"};
+  const nextOverrides=data.overrides&&typeof data.overrides==="object"?{...data.overrides}:{};
+  const nextSetOverrides=data.setOverrides&&typeof data.setOverrides==="object"?{...data.setOverrides}:{};
+  const nextPrefs={timerSoundEnabled,timerVoiceEnabled,timerDuration,warmupCollapsed,cooldownCollapsed,warmupDone,cooldownDone};
+  const storageUpdates={
+   bodyup_sessions:nextSessions,bodyup_weights:nextWeights,bodyup_measurements:nextMeasurements,
+   bodyup_profile:nextProfile,bodyup_schedule:nextSchedule,bodyup_overrides:nextOverrides,
+   bodyup_set_overrides:nextSetOverrides
+  };
   const prefs=data.preferences&&typeof data.preferences==="object"?data.preferences:null;
   if(prefs){
-   if(typeof prefs.timerSoundEnabled==="boolean"){timerSoundEnabled=prefs.timerSoundEnabled;put("bodyup_timer_sound",timerSoundEnabled)}
-   if(typeof prefs.timerVoiceEnabled==="boolean"){timerVoiceEnabled=prefs.timerVoiceEnabled;put("bodyup_timer_voice",timerVoiceEnabled)}
-   if([60,90,120,180].includes(Number(prefs.timerDuration))){timerDuration=Number(prefs.timerDuration);put("bodyup_timer_duration",timerDuration)}
-   if(typeof prefs.warmupCollapsed==="boolean"){warmupCollapsed=prefs.warmupCollapsed;put("bodyup_warmup_collapsed",warmupCollapsed)}
-   if(typeof prefs.cooldownCollapsed==="boolean"){cooldownCollapsed=prefs.cooldownCollapsed;put("bodyup_cooldown_collapsed",cooldownCollapsed)}
-   if(prefs.warmupDone&&typeof prefs.warmupDone==="object"&&!Array.isArray(prefs.warmupDone)){warmupDone={...prefs.warmupDone};put("bodyup_warmup_done",warmupDone)}
-   if(prefs.cooldownDone&&typeof prefs.cooldownDone==="object"&&!Array.isArray(prefs.cooldownDone)){cooldownDone={...prefs.cooldownDone};put("bodyup_cooldown_done",cooldownDone)}
+   if(typeof prefs.timerSoundEnabled==="boolean")nextPrefs.timerSoundEnabled=prefs.timerSoundEnabled;
+   if(typeof prefs.timerVoiceEnabled==="boolean")nextPrefs.timerVoiceEnabled=prefs.timerVoiceEnabled;
+   if([60,90,120,180].includes(Number(prefs.timerDuration)))nextPrefs.timerDuration=Number(prefs.timerDuration);
+   if(typeof prefs.warmupCollapsed==="boolean")nextPrefs.warmupCollapsed=prefs.warmupCollapsed;
+   if(typeof prefs.cooldownCollapsed==="boolean")nextPrefs.cooldownCollapsed=prefs.cooldownCollapsed;
+   if(prefs.warmupDone&&typeof prefs.warmupDone==="object"&&!Array.isArray(prefs.warmupDone))nextPrefs.warmupDone={...prefs.warmupDone};
+   if(prefs.cooldownDone&&typeof prefs.cooldownDone==="object"&&!Array.isArray(prefs.cooldownDone))nextPrefs.cooldownDone={...prefs.cooldownDone};
+   storageUpdates.bodyup_timer_sound=nextPrefs.timerSoundEnabled;
+   storageUpdates.bodyup_timer_voice=nextPrefs.timerVoiceEnabled;
+   storageUpdates.bodyup_timer_duration=nextPrefs.timerDuration;
+   storageUpdates.bodyup_warmup_collapsed=nextPrefs.warmupCollapsed;
+   storageUpdates.bodyup_cooldown_collapsed=nextPrefs.cooldownCollapsed;
+   storageUpdates.bodyup_warmup_done=nextPrefs.warmupDone;
+   storageUpdates.bodyup_cooldown_done=nextPrefs.cooldownDone;
   }
-  put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);put("bodyup_set_overrides",setOverrides);
-  ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
+  const hasDrafts=data.drafts&&typeof data.drafts==="object";
+  if(hasDrafts)["A","B","C"].forEach(code=>{
+   const key=`bodyup_draft_${code}`;
+   storageUpdates[key]=Object.prototype.hasOwnProperty.call(data.drafts,code)&&data.drafts[code]?data.drafts[code]:null;
+  });
+  const previous=new Map();
+  try{
+   Object.keys(storageUpdates).forEach(key=>previous.set(key,localStorage.getItem(key)));
+   Object.entries(storageUpdates).forEach(([key,value])=>{
+    if(value===null)localStorage.removeItem(key);
+    else localStorage.setItem(key,JSON.stringify(value));
+   });
+  }catch(storageError){
+   previous.forEach((value,key)=>{
+    try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch(rollbackError){}
+   });
+   throw new Error("Не удалось полностью восстановить копию. Прежние данные сохранены; проверь свободное место на устройстве.");
+  }
+  sessions=nextSessions;weights=nextWeights;measurements=nextMeasurements;
+  profile=nextProfile;schedule=nextSchedule;overrides=nextOverrides;setOverrides=nextSetOverrides;
+  timerSoundEnabled=nextPrefs.timerSoundEnabled;timerVoiceEnabled=nextPrefs.timerVoiceEnabled;
+  timerDuration=nextPrefs.timerDuration;warmupCollapsed=nextPrefs.warmupCollapsed;
+  cooldownCollapsed=nextPrefs.cooldownCollapsed;warmupDone=nextPrefs.warmupDone;cooldownDone=nextPrefs.cooldownDone;
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("plan-select").value=currentPlan;
   loadProfileInputs();initScheduleSelects();
