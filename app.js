@@ -35,7 +35,7 @@ const plans = {
 const titles={home:"Твой обзор",workout:"Тренировка",calendar:"Календарь",history:"История",progress:"Прогресс",coach:"Умный тренер",profile:"Профиль"};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){showToast("Не удалось сохранить данные: хранилище переполнено.");return false}};
-let sessions=get("bodyup_sessions",get("iron_sessions",[])), weights=get("bodyup_weights",get("iron_weights",[{date:new Date().toISOString().slice(0,10),weight:75}])), measurements=get("bodyup_measurements",[]);
+let sessions=get("bodyup_sessions",get("iron_sessions",[])), weights=get("bodyup_weights",get("iron_weights",[])), measurements=get("bodyup_measurements",[]);
 let profile=get("bodyup_profile",{age:"",height:"",startWeight:""});
 let currentPlan="A", timerInterval=null, timerRemaining=0, timerRunning=false;
 let timerSoundEnabled=get("bodyup_timer_sound",true), audioContext=null;
@@ -47,7 +47,7 @@ let setOverrides=get("bodyup_set_overrides",{});
 let calendarMonth=new Date();calendarMonth.setDate(1);
 const WEEKDAYS={mon:"ПН",tue:"ВТ",wed:"СР",thu:"ЧТ",fri:"ПТ",sat:"СБ",sun:"ВС"};
 const WEEKDAY_KEYS=["mon","tue","wed","thu","fri","sat","sun"];
-const today=new Date().toISOString().slice(0,10);
+const today=isoDate(new Date());
 document.getElementById("today").textContent=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",weekday:"long"});
 document.getElementById("session-date").value=today;
 let historyFilter="all";
@@ -861,8 +861,15 @@ function renderCoach(){
 }
 
 document.getElementById("add-weight").addEventListener("click",()=>{
- const v=Number(document.getElementById("body-weight").value);if(v<30||v>300)return;
- weights.push({date:today,weight:v});put("bodyup_weights",weights);document.getElementById("body-weight").value="";renderProgress();showToast("Вес записан");
+ const input=document.getElementById("body-weight"),v=Number(input.value);
+ if(!Number.isFinite(v)||v<30||v>300){showToast("Введи вес от 30 до 300 кг");return}
+ const existing=weights.findIndex(w=>w.date===today);
+ if(existing>=0)weights[existing]={...weights[existing],weight:v};
+ else weights.push({date:today,weight:v});
+ if(!put("bodyup_weights",weights))return;
+ input.value="";
+ renderProgress();renderCoach();renderWeightStat();
+ showToast(existing>=0?"Вес за сегодня обновлён":"Вес записан");
 });
 function loadProfileInputs(){
  document.getElementById("profile-age").value=profile.age??"";
@@ -891,7 +898,7 @@ document.getElementById("save-profile").addEventListener("click",()=>{
 });
 
 document.getElementById("export-data").addEventListener("click",()=>{
- const data={app:"BODYUP",version:"1.6",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,overrides,setOverrides,drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
+ const data={app:"BODYUP",version:"1.7",exportedAt:new Date().toISOString(),sessions,weights,measurements,profile,schedule,overrides,setOverrides,preferences:{timerSoundEnabled,timerVoiceEnabled,timerDuration,warmupCollapsed,cooldownCollapsed,warmupDone,cooldownDone},drafts:{A:get("bodyup_draft_A",get("iron_draft_A",null)),B:get("bodyup_draft_B",get("iron_draft_B",null)),C:get("bodyup_draft_C",get("iron_draft_C",null))}};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="bodyup-backup.json";a.click();URL.revokeObjectURL(a.href);
 });
 document.getElementById("import-data").addEventListener("click",()=>document.getElementById("import-file").click());
@@ -909,12 +916,22 @@ document.getElementById("import-file").addEventListener("change",async e=>{
   schedule=data.schedule&&typeof data.schedule==="object"?{A:data.schedule.A||"mon",B:data.schedule.B||"wed",C:data.schedule.C||"fri"}:{A:"mon",B:"wed",C:"fri"};
   overrides=data.overrides&&typeof data.overrides==="object"?{...data.overrides}:{};
   setOverrides=data.setOverrides&&typeof data.setOverrides==="object"?{...data.setOverrides}:{};
+  const prefs=data.preferences&&typeof data.preferences==="object"?data.preferences:null;
+  if(prefs){
+   if(typeof prefs.timerSoundEnabled==="boolean"){timerSoundEnabled=prefs.timerSoundEnabled;put("bodyup_timer_sound",timerSoundEnabled)}
+   if(typeof prefs.timerVoiceEnabled==="boolean"){timerVoiceEnabled=prefs.timerVoiceEnabled;put("bodyup_timer_voice",timerVoiceEnabled)}
+   if([60,90,120,180].includes(Number(prefs.timerDuration))){timerDuration=Number(prefs.timerDuration);put("bodyup_timer_duration",timerDuration)}
+   if(typeof prefs.warmupCollapsed==="boolean"){warmupCollapsed=prefs.warmupCollapsed;put("bodyup_warmup_collapsed",warmupCollapsed)}
+   if(typeof prefs.cooldownCollapsed==="boolean"){cooldownCollapsed=prefs.cooldownCollapsed;put("bodyup_cooldown_collapsed",cooldownCollapsed)}
+   if(prefs.warmupDone&&typeof prefs.warmupDone==="object"&&!Array.isArray(prefs.warmupDone)){warmupDone={...prefs.warmupDone};put("bodyup_warmup_done",warmupDone)}
+   if(prefs.cooldownDone&&typeof prefs.cooldownDone==="object"&&!Array.isArray(prefs.cooldownDone)){cooldownDone={...prefs.cooldownDone};put("bodyup_cooldown_done",cooldownDone)}
+  }
   put("bodyup_sessions",sessions);put("bodyup_weights",weights);put("bodyup_measurements",measurements);put("bodyup_profile",profile);put("bodyup_schedule",schedule);put("bodyup_overrides",overrides);put("bodyup_set_overrides",setOverrides);
   ["A","B","C"].forEach(code=>{const draft=data.drafts?.[code];if(draft)put(`bodyup_draft_${code}`,draft);else localStorage.removeItem(`bodyup_draft_${code}`)});
   document.getElementById("sessions-stat").textContent=sessions.length;
   document.getElementById("plan-select").value=currentPlan;
   loadProfileInputs();initScheduleSelects();
-  renderHistory();renderProgress();renderCoach();renderCalendar();renderTodayBanner();loadPlan(currentPlan);renderCooldown();
+  renderHistory();renderProgress();renderCoach();renderCalendar();renderTodayBanner();loadPlan(currentPlan);renderWarmup();renderCooldown();
   renderWeightStat();
   status.textContent="Резервная копия успешно восстановлена на этом устройстве.";showToast("Данные восстановлены");
  }catch(err){status.textContent=err.message||"Не удалось прочитать файл резервной копии."}
